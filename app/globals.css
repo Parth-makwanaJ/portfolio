@@ -5,28 +5,27 @@
 /* ==========================================================================
    Fonts: self-hosted, subset to the characters the site uses (printable ASCII and a
    few typographic marks; anything else falls back), woff2 only, display swap.
-   Geist is cut to the weights in use (400 to 500). The serif is preloaded in
-   app/layout.tsx.
-   Each face has a fallback with matched metrics (size-adjust, ascent and descent
-   overrides on a local system font), so the swap moves text as little as possible.
+   Bricolage Grotesque is a variable instance cut to weights 600-800 at the display
+   optical size; Geist is cut to the weights in use (400 to 500). The headline face is
+   preloaded in app/layout.tsx. Each face has a fallback with matched metrics.
    Licences: assets/fonts/OFL-*.txt
    ========================================================================== */
 
 @font-face {
-  font-family: "Instrument Serif";
+  font-family: "Bricolage Grotesque";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 600 800;
   font-display: swap;
-  src: url(/fonts/instrument-serif-subset.woff2) format("woff2");
+  src: url(/fonts/bricolage-subset.woff2) format("woff2");
   unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192;
 }
 @font-face {
-  font-family: "Instrument Serif Fallback";
-  src: local("Times New Roman");
-  ascent-override: 117.94%;
-  descent-override: 36.93%;
+  font-family: "Bricolage Fallback";
+  src: local("Arial Black"), local("Arial");
+  ascent-override: 92%;
+  descent-override: 24%;
   line-gap-override: 0%;
-  size-adjust: 83.94%;
+  size-adjust: 103%;
 }
 @font-face {
   font-family: "Geist";
@@ -46,37 +45,49 @@
 }
 
 /* ==========================================================================
-   Design tokens
-   Direction: dark, cinematic, engineered. A warm near-black page, off-white text,
-   one serif display face and one clean text face. One accent (lime) with one job:
-   the primary action, focus, and the particles of the home scene.
-   Dark only: the lime and the particle field do not hold up on a light page.
+   Design tokens (v3, December 2026)
+   Direction: light, bold, playful and precise. A white page, near-black ink, a heavy
+   grotesque for headlines, and "sticker" chrome: pills and cards with a hard black
+   outline and a 2px offset shadow. Three accents with one job each: blue for the
+   action and the glasses, lime for "done / good", pink for "attention".
    ========================================================================== */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
   /* colour */
-  --bg: #0d0c0b;
-  --surface: #161513;
-  --fg: #ede7dd; /* 15.9:1 on bg */
-  --fg-muted: #9c9488; /* 6.5:1 on bg, 6.0:1 on surface */
-  --rule: color-mix(in srgb, #ede7dd 12%, transparent);
-  --rule-strong: color-mix(in srgb, #ede7dd 24%, transparent);
-  --signal: #d4ff3a; /* lime, 16.9:1 on bg */
-  --on-signal: #0d0c0b; /* 16.9:1 on lime */
+  --bg: #ffffff;
+  --surface: #f4f4f1; /* card fill */
+  --surface-2: #e9e9e5; /* a second step, for insets */
+  --fg: #141414; /* 17.4:1 on bg */
+  --fg-muted: #6e6e69; /* 5.1:1 on bg, 4.6:1 on surface */
+  --rule: #e2e2dd;
+  --rule-strong: #cfcfc9;
+  --line: #141414; /* sticker outline */
+  --blue: #1f3dff; /* 6.1:1 with white text */
+  --on-blue: #ffffff;
+  --lime: #aadf37;
+  --on-lime: #141414;
+  --pink: #ef2583;
+  --on-pink: #ffffff;
+  /* the primary action and focus colour */
+  --signal: var(--blue);
+  --on-signal: var(--on-blue);
 
   /* layout */
   --gutter: clamp(1rem, 0.4rem + 2.8vw, 3rem);
   --grid-gap: clamp(1rem, 0.6rem + 1.2vw, 1.5rem);
-  --section-space: clamp(6rem, 3.5rem + 9vw, 12rem);
-  --container: 92rem;
+  --section-space: clamp(5.5rem, 3rem + 8vw, 11rem);
+  --container: 84rem;
 
-  --radius: 0px;
+  --radius: 24px;
+  --radius-card: 24px;
+  --radius-inner: 14px;
 
   /* motion */
   --ease-out-brand: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-brand: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-fast: 100ms; /* hover, focus */
   --dur-base: 200ms; /* UI state */
   --dur-slow: 300ms; /* page transition */
@@ -86,29 +97,37 @@
   --foreground: var(--fg);
   --card: var(--surface);
   --card-foreground: var(--fg);
-  --popover: var(--surface);
+  --popover: var(--bg);
   --popover-foreground: var(--fg);
-  --primary: var(--signal);
-  --primary-foreground: var(--on-signal);
+  --primary: var(--fg);
+  --primary-foreground: var(--bg);
   --secondary: var(--surface);
   --secondary-foreground: var(--fg);
   --muted: var(--surface);
   --muted-foreground: var(--fg-muted);
   --accent: var(--surface);
   --accent-foreground: var(--fg);
-  --destructive: #ff8a7a;
+  --destructive: #d4232b;
   --border: var(--rule);
   --input: var(--rule-strong);
-  --ring: var(--signal);
+  --ring: var(--blue);
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
+  --color-line: var(--line);
+  --color-blue: var(--blue);
+  --color-on-blue: var(--on-blue);
+  --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
+  --color-pink: var(--pink);
+  --color-on-pink: var(--on-pink);
   --color-signal: var(--signal);
   --color-on-signal: var(--on-signal);
 
@@ -131,45 +150,48 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* fonts: a serif with character for display, a clean grotesque for everything else */
+  /* fonts: a heavy grotesque with character for display, a clean grotesque for text */
   --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Instrument Serif", "Instrument Serif Fallback", Georgia, serif;
+  --font-display: "Bricolage Grotesque", "Bricolage Fallback", "Arial Black", sans-serif;
   --font-heading: var(--font-display);
 
-  /* type scale (fluid). Serif at 400 only; text at 400 and 500. */
-  /* min() with svh keeps the hero buttons above the fold on short screens (1366x768) */
-  --text-display: clamp(3rem, min(1.1rem + 6.6vw, 0.6rem + 11.5svh), 8.75rem);
-  --text-display--line-height: 0.94;
-  --text-display--letter-spacing: -0.02em;
-  --text-mega: clamp(3.5rem, 1rem + 9vw, 11.5rem);
-  --text-mega--line-height: 0.9;
-  --text-mega--letter-spacing: -0.025em;
-  --text-h1: clamp(3rem, 1.4rem + 5.4vw, 7.5rem);
-  --text-h1--line-height: 0.95;
-  --text-h1--letter-spacing: -0.02em;
-  --text-h2: clamp(2.5rem, 1.5rem + 3.6vw, 5.25rem);
+  /* type scale (fluid). Display at 800; text at 400 and 500. */
+  --text-display: clamp(2.625rem, 1.3rem + 5.2vw, 5.25rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.035em;
+  --text-mega: clamp(3.5rem, -1rem + 17vw, 13.5rem);
+  --text-mega--line-height: 0.86;
+  --text-mega--letter-spacing: -0.045em;
+  --text-h1: clamp(2.5rem, 1.3rem + 4.2vw, 4.75rem);
+  --text-h1--line-height: 1;
+  --text-h1--letter-spacing: -0.03em;
+  --text-h2: clamp(2.125rem, 1.2rem + 3.2vw, 4rem);
   --text-h2--line-height: 1;
-  --text-h2--letter-spacing: -0.015em;
-  --text-h3: clamp(1.75rem, 1.35rem + 1.3vw, 2.75rem);
-  --text-h3--line-height: 1.05;
-  --text-h3--letter-spacing: -0.01em;
-  --text-lead: clamp(1.125rem, 1.02rem + 0.4vw, 1.375rem);
+  --text-h2--letter-spacing: -0.03em;
+  --text-h3: clamp(1.375rem, 1.15rem + 0.8vw, 1.875rem);
+  --text-h3--line-height: 1.1;
+  --text-h3--letter-spacing: -0.02em;
+  --text-statement: clamp(1.625rem, 0.9rem + 2.6vw, 3.25rem);
+  --text-statement--line-height: 1.18;
+  --text-statement--letter-spacing: -0.025em;
+  --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
   --text-lead--line-height: 1.5;
   --text-body: 1.0625rem;
   --text-body--line-height: 1.6;
   --text-small: 0.875rem;
   --text-small--line-height: 1.5;
-  --text-label: 0.75rem;
-  --text-label--line-height: 1.4;
-  --text-label--letter-spacing: 0.14em;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.3;
+  --text-label--letter-spacing: 0;
 
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
+  --radius-sm: 10px;
+  --radius-md: var(--radius-inner);
+  --radius-lg: var(--radius-card);
+  --radius-xl: 32px;
 
   --ease-brand: var(--ease-out-brand);
   --ease-brand-in: var(--ease-in-brand);
+  --ease-spring: var(--ease-spring);
 }
 
 /* ==========================================================================
@@ -197,7 +219,7 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 400;
+    font-weight: 800;
     text-wrap: balance;
   }
 
@@ -206,12 +228,12 @@
   }
 
   ::selection {
-    background: var(--signal);
-    color: var(--on-signal);
+    background: var(--blue);
+    color: var(--on-blue);
   }
 
   :focus-visible {
-    outline: 2px solid var(--signal);
+    outline: 2px solid var(--blue);
     outline-offset: 3px;
   }
 }
@@ -238,12 +260,11 @@
   }
 }
 
+/* Small label: sentence case, medium weight. */
 @utility label {
   font-family: var(--font-sans);
   font-size: var(--text-label);
   line-height: var(--text-label--line-height);
-  letter-spacing: var(--text-label--letter-spacing);
-  text-transform: uppercase;
   font-weight: 500;
 }
 
@@ -251,44 +272,138 @@
   padding-block: var(--section-space);
 }
 
-/* Buttons: pill shapes. Primary is the only lime surface on the page. */
+/* Muted second phrase in a headline. */
+@utility dim {
+  color: var(--fg-muted);
+}
+
+/* ==========================================================================
+   Sticker chrome: hard outline, 2px offset shadow. Pills, cards, chips.
+   ========================================================================== */
+
+@utility sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--line),
+    2px 2px 0 0 var(--line);
+  padding: 0.375rem 0.875rem;
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+@utility sticker-lime {
+  background: var(--lime);
+  color: var(--on-lime);
+}
+@utility sticker-blue {
+  background: var(--blue);
+  color: var(--on-blue);
+}
+@utility sticker-pink {
+  background: var(--pink);
+  color: var(--on-pink);
+}
+@utility sticker-ink {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* A word highlighted inside a sentence, like a sticker stuck on the line. */
+@utility pill-word {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0 0.42em;
+  margin-inline: 0.04em;
+  line-height: 1.12;
+  box-shadow:
+    inset 0 0 0 0.06em var(--line),
+    0.07em 0.07em 0 0 var(--line);
+  transform: rotate(var(--tilt, -1.5deg));
+  vertical-align: baseline;
+}
+
+/* Card: rounded, flat fill, a quiet outline. Hover lifts it by one shadow step. */
+@utility card {
+  position: relative;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+@utility card-outline {
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--line),
+    3px 3px 0 0 var(--line);
+}
+/* Dotted drafting-paper field for interface fragments. */
+@utility dots-field {
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--rule-strong) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+}
+
+/* Buttons: pills. Primary is black; blue is for the one key action. */
 @utility btn {
   display: inline-flex;
   height: 3rem;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.625rem;
   border-radius: 999px;
-  padding-inline: 1.5rem;
+  padding-inline: 1.375rem;
   font-size: 0.9375rem;
   font-weight: 500;
   white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--ease-out-brand),
     color var(--dur-fast) var(--ease-out-brand),
-    box-shadow var(--dur-fast) var(--ease-out-brand);
+    box-shadow var(--dur-fast) var(--ease-out-brand),
+    transform var(--dur-fast) var(--ease-out-brand);
+  &:active {
+    transform: translateY(1px);
+  }
 }
 @utility btn-primary {
-  background: var(--signal);
-  color: var(--on-signal);
+  background: var(--fg);
+  color: var(--bg);
+  &:hover {
+    background: #2a2a2a;
+  }
+}
+@utility btn-blue {
+  background: var(--blue);
+  color: var(--on-blue);
+  &:hover {
+    background: #1733d9;
+  }
 }
 @utility btn-ghost {
-  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1.5px var(--line);
   color: var(--fg);
   &:hover {
-    box-shadow: inset 0 0 0 1px var(--fg);
+    box-shadow:
+      inset 0 0 0 1.5px var(--line),
+      2px 2px 0 0 var(--line);
   }
 }
 
-/* Text links: hairline underline that turns solid on hover. */
+/* Text links: underline that turns blue on hover. */
 @utility link-line {
   text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
   text-decoration-color: var(--rule-strong);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
   transition: text-decoration-color var(--dur-fast) var(--ease-out-brand);
   &:hover {
-    text-decoration-color: currentColor;
+    text-decoration-color: var(--blue);
   }
 }
 
@@ -311,115 +426,63 @@ html.lenis body {
 }
 
 html {
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 6rem;
 }
 
 /* ==========================================================================
-   Home: services. By default (phones, short screens, no JavaScript, reduced
-   motion) the four services are normal blocks that scroll.
-   Pinned only on screens at least 768px wide and 700px tall: the track reserves
-   five screens of height, the stage sticks inside it, and the scene input sets
-   the current step on [data-step]. If the stage content ever doesn't fit the
-   screen, the input sets [data-flow] on the track and it falls back to blocks.
+   Hero portrait: the still (a stipple render) sits under the WebGL canvas and fades
+   out once the first live frame is drawn. The canvas is sized by its container.
    ========================================================================== */
 
-.services-track {
-  position: relative;
+.portrait-still {
+  transition: opacity 500ms var(--ease-out-brand);
 }
-.services-panel:not(:last-child) {
-  margin-bottom: 5rem;
+.portrait[data-live] .portrait-still {
+  opacity: 0;
 }
-.services-pin-only {
-  display: none;
+.portrait canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.services-rail {
-  transform: scaleX(var(--svc, 0));
-  transform-origin: left;
+.portrait-sticker {
+  animation: sticker-in 600ms var(--ease-spring) both;
 }
-
-@media (min-width: 48rem) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  html.js .services-track:not([data-flow]) {
-    height: 500svh;
-  }
-  html.js .services-track:not([data-flow]) .services-pin-only {
-    display: revert;
-  }
-  html.js .services-track:not([data-flow]) .services-stage {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-  }
-  html.js .services-track:not([data-flow]) .services-panels {
-    display: grid;
-  }
-  html.js .services-track:not([data-flow]) .services-panel {
-    grid-area: 1 / 1;
-    margin-bottom: 0;
+@keyframes sticker-in {
+  from {
     opacity: 0;
-    transform: translate3d(0, 1.5rem, 0);
-    pointer-events: none;
-    visibility: hidden;
-    transition:
-      opacity var(--dur-base) var(--ease-out-brand),
-      transform 350ms var(--ease-out-brand),
-      visibility 0s linear var(--dur-base);
-  }
-  html.js .services-track:not([data-flow]) [data-step="0"] .services-panel[data-index="0"],
-  html.js .services-track:not([data-flow]) [data-step="1"] .services-panel[data-index="1"],
-  html.js .services-track:not([data-flow]) [data-step="2"] .services-panel[data-index="2"],
-  html.js .services-track:not([data-flow]) [data-step="3"] .services-panel[data-index="3"] {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-    visibility: visible;
-    transition:
-      opacity 350ms var(--ease-out-brand) 80ms,
-      transform 350ms var(--ease-out-brand) 80ms,
-      visibility 0s;
+    transform: translateY(8px) rotate(var(--tilt, -4deg)) scale(0.8);
   }
 }
 
-/* Work: screenshots stacked in depth; the hovered or focused project comes to the front. */
-.work-card {
-  left: calc(var(--i) * 7%);
-  top: calc(var(--i) * 10%);
-  z-index: calc(10 - var(--i));
-  transform-origin: 0 0;
-  transition:
-    transform var(--dur-fast) var(--ease-out-brand),
-    filter var(--dur-fast) var(--ease-out-brand);
-}
-.work-card:not([data-work-image="0"]) {
-  filter: brightness(0.5);
-}
-.work:has([data-project-index]:is(:hover, :focus-visible)) .work-card {
-  filter: brightness(0.4);
-}
-.work:has([data-project-index="0"]:is(:hover, :focus-visible)) [data-work-image="0"],
-.work:has([data-project-index="1"]:is(:hover, :focus-visible)) [data-work-image="1"],
-.work:has([data-project-index="2"]:is(:hover, :focus-visible)) [data-work-image="2"],
-.work:has([data-project-index="3"]:is(:hover, :focus-visible)) [data-work-image="3"] {
-  z-index: 20;
-  filter: none;
-  transform: translate3d(0, -3%, 0) scale(1.03);
-}
-@media (prefers-reduced-motion: reduce) {
-  .work:has([data-project-index]:is(:hover, :focus-visible)) .work-card {
-    transform: none;
-  }
-}
-
-/* Heading reveals (SplitText line masks): room for ascenders and descenders while lines rise. */
+/* Entrances (data-rise, run by the motion runtime): nothing is hidden until JS takes over. */
 .rl-mask {
   padding-block: 0.08em 0.14em;
   margin-block: -0.08em -0.14em;
 }
 
-/* Process: the line draws itself (scaleY, scrubbed by the motion runtime). Full without JS. */
+/* Process: the line draws itself (scrubbed by the motion runtime). Full without JS. */
+.process-line {
+  transform-origin: left top;
+}
 .process-marker {
   transition:
-    transform var(--dur-base) var(--ease-out-brand),
-    background-color var(--dur-base) var(--ease-out-brand);
+    transform var(--dur-base) var(--ease-spring),
+    background-color var(--dur-base) var(--ease-out-brand),
+    box-shadow var(--dur-base) var(--ease-out-brand);
+}
+
+/* Work: sticker cloud. Each name is placed by --x/--y (percent) and tilted by --r. */
+.cloud-item {
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%) rotate(var(--r));
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+.cloud-item:hover,
+.cloud-item:focus-visible {
+  transform: translate(-50%, -50%) rotate(0deg) scale(1.08);
+  z-index: 2;
 }
 
 /* ==========================================================================
@@ -445,9 +508,9 @@ html.has-cursor select {
   pointer-events: none;
 }
 .cursor-dot {
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
   border-radius: 999px;
   background: var(--fg);
   transition: opacity var(--dur-fast) var(--ease-out-brand);
@@ -465,11 +528,9 @@ html.has-cursor select {
   width: 100%;
   height: 100%;
   border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--rule-strong);
-  font-size: 0.75rem;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: transparent;
   transform: scale(0.32);
   transition:
@@ -480,13 +541,12 @@ html.has-cursor select {
 }
 .cursor-ring[data-state="link"] > span {
   transform: scale(0.5);
-  box-shadow: inset 0 0 0 1px var(--fg);
 }
 .cursor-ring[data-state="view"] > span {
   transform: scale(1);
-  background: var(--signal);
+  background: var(--blue);
   box-shadow: none;
-  color: var(--on-signal);
+  color: var(--on-blue);
 }
 .cursor-dot[data-state="view"],
 .cursor[data-state="hidden"] {
@@ -510,7 +570,6 @@ html.has-cursor select {
 
 /* Page transition on client-side navigation (app/template.tsx). Never on first load. */
 .page-enter {
-  /* backwards, not both: no transform is left behind, so the fixed canvas stays fixed to the viewport */
   animation: page-enter var(--dur-slow) var(--ease-out-brand) backwards;
 }
 @keyframes page-enter {

@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0d0c0b",
-  colorScheme: "dark",
+  themeColor: "#ffffff",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -30,7 +30,7 @@ export default function RootLayout({
 }>) {
   // The headline face is fetched with the HTML, before the CSS asks for it. Geist is requested by the
   // inlined CSS straight away; preloading it too only took bandwidth from the headline font.
-  preload("/fonts/instrument-serif-subset.woff2", { as: "font", type: "font/woff2", crossOrigin: "anonymous", fetchPriority: "high" });
+  preload("/fonts/bricolage-subset.woff2", { as: "font", type: "font/woff2", crossOrigin: "anonymous", fetchPriority: "high" });
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -41,7 +41,7 @@ export default function RootLayout({
       <body>
         <a
           href="#main"
-          className="label sr-only rounded-full focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:bg-signal focus:px-4 focus:py-3 focus:text-on-signal"
+          className="label sr-only rounded-full focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:bg-blue focus:px-4 focus:py-3 focus:text-on-blue"
         >
           Skip to content
         </a>

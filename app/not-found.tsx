@@ -16,7 +16,7 @@ const links = [
 export default function NotFound() {
   return (
     <section aria-labelledby="nf-title" className="container-page pt-20 pb-(--section-space) md:pt-28">
-      <p className="label text-fg-muted">Error 404</p>
+      <p className="sticker w-fit">Error 404</p>
       <h1 id="nf-title" className="mt-5 text-display">
         Page not found
       </h1>

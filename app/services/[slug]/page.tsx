@@ -40,7 +40,7 @@ export default async function ServicePage({ params }: Props) {
       />
 
       <header className="container-page pt-12 md:pt-20">
-        <p className="label text-fg-muted">Service</p>
+        <p className="sticker w-fit">Service</p>
         <h1 className="mt-5 max-w-[14ch] text-h1">{service.name}</h1>
         <div className="mt-8 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <p className="max-w-[52ch] text-lead text-fg-muted">{service.summary}</p>

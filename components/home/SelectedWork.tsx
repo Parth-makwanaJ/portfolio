@@ -1,70 +1,74 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { ProjectFrame } from "@/components/ProjectFrame";
+import { ArrowRight } from "lucide-react";
+import { ProjectCard } from "@/components/ProjectCard";
+import { SectionHeader } from "@/components/SectionHeader";
 import { featuredProjects, projects } from "@/content/site";
 
 /**
- * Selected work: the project names (one link per case study) and a stack of their screenshots as
- * plain images. Hovering or keyboard-focusing a project brings its screenshot to the front (CSS
- * :has(), see .work-card in globals.css). The particles thin out and move back at this stop.
+ * Selected work: the four featured case studies as cards, then every project as a sticker
+ * scattered on a drafting-paper field (each one a link to its case study).
  */
+
+// Fixed positions (percent) and tilts for the sticker cloud, so the layout is the same on every visit.
+const spots = [
+  { x: 14, y: 22, r: -6 },
+  { x: 84, y: 20, r: 5 },
+  { x: 30, y: 50, r: 3 },
+  { x: 70, y: 52, r: -4 },
+  { x: 12, y: 78, r: 4 },
+  { x: 88, y: 80, r: -7 },
+  { x: 50, y: 22, r: -2 },
+  { x: 50, y: 80, r: 2 },
+  { x: 25, y: 35, r: 7 },
+  { x: 78, y: 36, r: -3 },
+  { x: 40, y: 66, r: -5 },
+  { x: 62, y: 68, r: 6 },
+];
+
 export function SelectedWork() {
   const featured = featuredProjects().slice(0, 4);
   return (
-    <section
-      id="work"
-      data-stop-mark="5"
-      aria-labelledby="work-title"
-      className="work relative flex flex-col justify-center py-(--section-space) md:min-h-svh md:py-24"
-    >
-      <div className="container-page grid-12 items-center gap-y-12">
-        <div className="col-span-4 md:col-span-6">
-          <div data-scene-text>
-            <p className="label text-fg-muted">Selected work</p>
-            <h2 id="work-title" data-reveal className="mt-4 text-h2">
-              Recent projects
-            </h2>
-          </div>
-          <ul data-scene-text className="mt-8 border-t border-rule md:mt-12">
-            {featured.map((p, i) => (
-              <li key={p.slug} className="border-b border-rule">
-                <Link
-                  href={`/work/${p.slug}`}
-                  data-cursor="view"
-                  data-project-index={i}
-                  className="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 py-4 md:py-6"
-                >
-                  <span className="font-display text-[clamp(1.75rem,1.2rem+1.9vw,3.25rem)] leading-[1.05] transition-transform duration-(--dur-fast) ease-brand group-hover:translate-x-2 group-focus-visible:translate-x-2 motion-reduce:transform-none">
-                    {p.name}
-                  </span>
-                  <span className="flex items-center gap-3 text-small text-fg-muted">
-                    <span className="max-sm:hidden">{p.category}</span>
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="size-5 transition-[color,transform] duration-(--dur-fast) ease-brand group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-signal"
-                    />
-                  </span>
-                  <span className="col-span-2 mt-2 hidden max-w-[54ch] text-small text-fg-muted md:block">{p.summary}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link href="/work" className="group mt-8 inline-flex items-center gap-2 font-medium link-line">
-            See all {projects.length} projects
-            <ArrowRight
-              className="size-4 transition-transform duration-(--dur-fast) ease-brand group-hover:translate-x-1"
-              aria-hidden="true"
-            />
-          </Link>
-        </div>
+    <section id="work" aria-labelledby="work-title" className="pb-(--section-space)">
+      <SectionHeader
+        label="Work"
+        id="work-title"
+        title="Selected"
+        dim="work."
+        intro="Stores, backends and web apps. Open one for what the client needed, what I built and the stack."
+      />
+      <ul data-rise className="container-page mt-12 grid gap-4 md:mt-16 md:grid-cols-2 md:gap-5">
+        {featured.map((p, i) => (
+          <li key={p.slug}>
+            <ProjectCard project={p} preload={i === 0} sizes="(min-width: 768px) 45vw, 100vw" />
+          </li>
+        ))}
+      </ul>
 
-        {/* The screenshots repeat what the links above say, so the stack is hidden from assistive tech. */}
-        <div aria-hidden="true" className="relative col-span-4 aspect-[3/2] max-md:order-first md:col-span-6">
-          {featured.map((p, i) => (
-            <div key={p.slug} data-work-image={i} className="work-card absolute w-[78%]" style={{ "--i": i } as React.CSSProperties}>
-              <ProjectFrame image={{ ...p.image, alt: "" }} sizes="(min-width: 768px) 38vw, 74vw" />
-            </div>
-          ))}
+      <div className="container-page mt-5">
+        <div className="card-outline dots-field relative h-[22rem] overflow-hidden md:h-[26rem]">
+          <ul aria-label="All projects">
+            {projects.map((p, i) => {
+              const s = spots[i % spots.length];
+              return (
+                <li
+                  key={p.slug}
+                  className="cloud-item absolute"
+                  style={{ "--x": `${s.x}%`, "--y": `${s.y}%`, "--r": `${s.r}deg` } as React.CSSProperties}
+                >
+                  <Link href={`/work/${p.slug}`} className="sticker h-10 px-4 text-[0.9375rem] font-semibold">
+                    {p.name}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <Link
+            href="/work"
+            className="sticker sticker-ink absolute top-1/2 left-1/2 z-[3] h-12 -translate-x-1/2 -translate-y-1/2 gap-2 px-5 text-base transition-transform duration-(--dur-fast) ease-brand hover:-translate-y-[calc(50%+2px)]"
+          >
+            All {projects.length} projects
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </section>

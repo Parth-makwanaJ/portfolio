@@ -5,7 +5,9 @@
  *   ScrollTrigger. Touch devices keep native scrolling. Lenis works on the real window scroll,
  *   so keyboard scrolling, anchor links, back/forward and the native scrollbar keep working.
  * - Section headings ([data-reveal]) rise line by line from a mask as they enter.
- * - The process line draws itself with the scroll; each step's marker lights as the line reaches it.
+ * - Card rows ([data-rise]) come in one card after another as they enter.
+ * - The process line draws itself with the scroll (across on wide screens, down on phones); each
+ *   step's marker lights as the line reaches it.
  * - A custom cursor on desktop, reading "View" over projects ([data-cursor="view"]).
  *
  * Reduced motion: no Lenis, no cursor, no movement; headings fade in (150 ms) and the line is full.
@@ -51,6 +53,7 @@ export function initPage() {
 
   const ctx = gsap.context(() => {
     reveals();
+    rises();
     processLine();
   });
   // The page-enter transition moves content by 12px for 300 ms; measure again once it is done.
@@ -99,18 +102,49 @@ function processLine() {
   const line = list?.querySelector<HTMLElement>("[data-process-line]");
   if (!list || !line || reduced()) return;
 
-  gsap.fromTo(
-    line,
-    { scaleY: 0 },
-    { scaleY: 1, ease: "none", scrollTrigger: { trigger: list, start: "top 72%", end: "bottom 62%", scrub: true } },
-  );
-  list.querySelectorAll<HTMLElement>("[data-process-step]").forEach((step) => {
-    step.dataset.off = "";
+  const mm = gsap.matchMedia();
+  mm.add({ wide: "(min-width: 48rem)", narrow: "(max-width: 47.99rem)" }, (ctx) => {
+    const wide = ctx.conditions?.wide;
+    gsap.fromTo(
+      line,
+      wide ? { scaleX: 0, scaleY: 1 } : { scaleY: 0, scaleX: 1 },
+      {
+        ...(wide ? { scaleX: 1 } : { scaleY: 1 }),
+        ease: "none",
+        scrollTrigger: { trigger: list, start: "top 72%", end: wide ? "top 35%" : "bottom 62%", scrub: true },
+      },
+    );
+    const steps = list.querySelectorAll<HTMLElement>("[data-process-step]");
+    steps.forEach((step, i) => {
+      step.dataset.off = "";
+      // Across: the markers light in turn as the line passes them (the whole row shares one trigger).
+      // Down: each step lights as it reaches the line's progress.
+      const t = wide ? list : step;
+      const start = wide ? `top ${72 - (37 * (i + 0.5)) / steps.length}%` : "top 66%";
+      ScrollTrigger.create({
+        trigger: t,
+        start,
+        onEnter: () => delete step.dataset.off,
+        onLeaveBack: () => (step.dataset.off = ""),
+      });
+    });
+  });
+}
+
+/* ------------------------------------------------------------------ card entrances */
+
+function rises() {
+  const vh = window.innerHeight;
+  document.querySelectorAll<HTMLElement>("[data-rise]").forEach((list) => {
+    const items = Array.from(list.children) as HTMLElement[];
+    if (!items.length || list.getBoundingClientRect().top < vh * 0.85) return;
+    if (reduced()) return;
+    gsap.set(items, { opacity: 0, y: 28 });
     ScrollTrigger.create({
-      trigger: step,
-      start: "top 66%",
-      onEnter: () => delete step.dataset.off,
-      onLeaveBack: () => (step.dataset.off = ""),
+      trigger: list,
+      start: "top 85%",
+      once: true,
+      onEnter: () => gsap.to(items, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.08, clearProps: "all" }),
     });
   });
 }

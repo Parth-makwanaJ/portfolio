@@ -84,7 +84,7 @@ export default async function CaseStudy({ params }: Props) {
 
       <article aria-labelledby="case-title">
         <header className="container-page pt-12 md:pt-20">
-          <p className="label text-fg-muted">Case study · {project.category}</p>
+          <p className="sticker w-fit">Case study · {project.category}</p>
           <h1 id="case-title" className="mt-5 max-w-[14ch] text-h1">
             {project.name}
           </h1>
@@ -114,7 +114,7 @@ export default async function CaseStudy({ params }: Props) {
 
           <div className="col-span-4 space-y-20 md:col-span-7 md:col-start-6 md:space-y-28">
             <section aria-labelledby="need-title">
-              <p className="label text-fg-muted">The need</p>
+              <p className="sticker w-fit">The need</p>
               <h2 id="need-title" data-reveal className="mt-4 text-h2">
                 What the client needed
               </h2>
@@ -122,7 +122,7 @@ export default async function CaseStudy({ params }: Props) {
             </section>
 
             <section aria-labelledby="built-title">
-              <p className="label text-fg-muted">The work</p>
+              <p className="sticker w-fit">The work</p>
               <h2 id="built-title" data-reveal className="mt-4 text-h2">
                 What I built
               </h2>
@@ -138,7 +138,7 @@ export default async function CaseStudy({ params }: Props) {
 
             {project.result && (
               <section aria-labelledby="result-title">
-                <p className="label text-fg-muted">Result</p>
+                <p className="sticker w-fit">Result</p>
                 <h2 id="result-title" data-reveal className="mt-4 text-h2">
                   The result
                 </h2>
@@ -150,7 +150,7 @@ export default async function CaseStudy({ params }: Props) {
 
         <nav aria-label="Related" className="container-page grid-12 gap-y-14 border-t border-rule pt-12 pb-(--section-space)">
           <div className="col-span-4 md:col-span-4">
-            <p className="label text-fg-muted">Related service</p>
+            <p className="sticker w-fit">Related service</p>
             <ul className="mt-5 space-y-3">
               {services.map((s) => (
                 <li key={s.slug}>
@@ -163,7 +163,7 @@ export default async function CaseStudy({ params }: Props) {
             </ul>
           </div>
           <div className="col-span-4 md:col-span-7 md:col-start-6">
-            <p className="label text-fg-muted">Next project</p>
+            <p className="sticker w-fit">Next project</p>
             <ProjectCard project={next} sizes="(min-width: 768px) 55vw, 100vw" className="mt-5" />
           </div>
         </nav>

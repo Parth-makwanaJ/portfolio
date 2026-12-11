@@ -1,12 +1,12 @@
 import { Hero } from "@/components/home/Hero";
+import { Statement } from "@/components/home/Statement";
 import { Services } from "@/components/home/Services";
-import { SelectedWork } from "@/components/home/SelectedWork";
 import { Process } from "@/components/home/Process";
+import { SelectedWork } from "@/components/home/SelectedWork";
 import { Numbers } from "@/components/home/Numbers";
 import { Testimonials } from "@/components/home/Testimonials";
 import { Faq } from "@/components/home/Faq";
 import { FinalCta } from "@/components/home/FinalCta";
-import { HomeScene } from "@/components/scene/HomeScene";
 import { JsonLd } from "@/components/site/JsonLd";
 import { testimonials, visibleFaqs } from "@/content/site";
 import { pageMetadata } from "@/lib/seo";
@@ -25,15 +25,15 @@ export default function Home() {
 
   return (
     <>
-      <HomeScene />
       <Hero />
+      <Statement />
       <Services />
-      <SelectedWork />
       <Process />
+      <SelectedWork />
       <Numbers />
       {testimonials.length > 0 && <Testimonials />}
       {faqs.length > 0 && <Faq items={faqs} />}
-      <FinalCta scene />
+      <FinalCta />
       <JsonLd data={[websiteSchema(), personSchema(), professionalServiceSchema()]} />
     </>
   );

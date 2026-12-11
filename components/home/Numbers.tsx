@@ -5,27 +5,33 @@ import { stats, techStack } from "@/content/site";
 export function Numbers() {
   return (
     <section aria-labelledby="facts-title" className="pb-(--section-space)">
-      <div data-scene-text className="container-page grid-12 items-start gap-y-14 border-t border-rule pt-10 md:pt-14">
+      <div className="container-page grid gap-10 md:grid-cols-12 md:gap-(--grid-gap)">
         <h2 id="facts-title" className="sr-only">
           In numbers, and the tools I work with
         </h2>
-        <dl className="col-span-4 grid grid-cols-3 gap-6 md:col-span-5">
+        <dl className="card grid grid-cols-3 gap-4 self-start p-5 sm:p-7 md:col-span-5">
           {stats.map((s) => (
             <div key={s.label} className="flex flex-col-reverse gap-2">
               <dt className="text-small text-fg-muted">{s.label}</dt>
-              <dd className="font-display text-[clamp(2.25rem,1.6rem+2vw,3.5rem)] leading-none">
+              <dd className="font-display text-[clamp(2.25rem,1.6rem+2.4vw,3.75rem)] leading-none font-extrabold">
                 <CountUp value={s.value} suffix={s.suffix} />
               </dd>
             </div>
           ))}
         </dl>
-        <div className="col-span-4 md:col-span-6 md:col-start-7">
-          <h3 className="label font-sans text-fg-muted">Tools I work with</h3>
-          <dl className="mt-5 space-y-3 text-small">
+        <div className="card p-5 sm:p-7 md:col-span-7">
+          <h3 className="font-display text-[1.0625rem] font-bold">Tools I work with</h3>
+          <dl className="mt-5 space-y-4">
             {techStack.map(({ group, items }) => (
-              <div key={group} className="grid grid-cols-[8.5rem_1fr] gap-4 border-b border-rule pb-3 last:border-0">
-                <dt className="text-fg-muted">{group}</dt>
-                <dd>{items.map((i) => i.name).join(", ")}</dd>
+              <div key={group} className="grid gap-2 sm:grid-cols-[9rem_1fr] sm:gap-4">
+                <dt className="pt-1 text-small text-fg-muted">{group}</dt>
+                <dd className="flex flex-wrap gap-2">
+                  {items.map((i) => (
+                    <span key={i.name} className="inline-flex h-8 items-center rounded-full bg-bg px-3 text-small font-medium shadow-[inset_0_0_0_1px_var(--rule-strong)]">
+                      {i.name}
+                    </span>
+                  ))}
+                </dd>
               </div>
             ))}
           </dl>

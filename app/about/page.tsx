@@ -27,7 +27,7 @@ export default function AboutPage() {
 
       <header className="container-page grid-12 gap-y-12 pt-12 md:pt-20">
         <div className="col-span-4 md:col-span-7">
-          <p className="label text-fg-muted">About</p>
+          <p className="sticker w-fit">About</p>
           <h1 className="mt-5 text-h1">{profile.name}</h1>
           <p className="mt-5 text-fg-muted">
             {profile.jobTitle} · {profile.location.city}, {profile.location.country}
@@ -43,7 +43,7 @@ export default function AboutPage() {
           </a>
         </div>
         <div className="col-span-4 md:col-span-4 md:col-start-9">
-          <div className="bg-surface">
+          <div className="overflow-hidden rounded-[var(--radius-card)] bg-surface">
             <Image
               src={profile.photo.src}
               alt={profile.photo.alt}

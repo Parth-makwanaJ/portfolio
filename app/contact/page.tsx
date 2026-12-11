@@ -16,7 +16,7 @@ export default function ContactPage() {
       <Breadcrumbs items={[{ name: "Contact", href: "/contact" }]} />
       <section aria-labelledby="contact-title" className="container-page grid-12 gap-y-14 pt-12 pb-(--section-space) md:pt-20">
         <div className="col-span-4 md:col-span-12">
-          <p className="label text-fg-muted">Contact</p>
+          <p className="sticker w-fit">Contact</p>
           <h1 id="contact-title" className="mt-5 text-h1">
             Start a project
           </h1>

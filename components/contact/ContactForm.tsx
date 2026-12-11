@@ -25,7 +25,7 @@ export function ContactForm({ projectTypes, budgets }: { projectTypes: string[];
   if (state.status === "success") {
     return (
       <div ref={successRef} tabIndex={-1} role="status" className="border-t border-rule pt-8 outline-none">
-        <p className="label text-fg-muted">Sent</p>
+        <p className="sticker w-fit">Sent</p>
         <p className="mt-4 font-display text-h3">Thanks. Your message is on its way.</p>
         <p className="mt-3 text-fg-muted">I will reply to the email address you gave.</p>
       </div>

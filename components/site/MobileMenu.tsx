@@ -34,8 +34,9 @@ export function MobileMenu({ links, email }: { links: { href: string; label: str
           setMounted(true);
           setOpen(true);
         }}
-        className="grid size-11 place-items-center rounded-full shadow-[inset_0_0_0_1px_var(--rule-strong)] md:hidden"
+        className="sticker h-11 gap-2 px-4 md:hidden"
       >
+        Menu
         <Menu className="size-4" aria-hidden="true" />
       </button>
       {mounted && (

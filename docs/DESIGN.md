@@ -1,66 +1,54 @@
 # Design decisions
 
-Dark, cinematic, engineered: a warm near-black page, a serif display face, and one lime accent. The home page has a real-time particle field behind it that changes form with each section. Decided October 2026 (redesign v2, replacing the Swiss and bento direction). Change a decision here before changing it in code.
+Light, bold, playful and precise: a white page, near-black ink, a heavy grotesque for headlines, and "sticker" chrome (pills and cards with a hard black outline and a 2px offset shadow). The home page opens with the portrait drawn in dots, a WebGL point cloud with real depth that turns towards the pointer. Decided December 2026 (redesign v3, modelled on deckerj.com, replacing the dark particle direction of v2). Change a decision here before changing it in code.
 
 ## Product
 
 - **Audience:** business owners and startup founders deciding whether to hire Parth. Not recruiters.
 - **Mode:** persuade. One action: start a project.
-- **Voice:** plain, specific, short sentences. No buzzwords. No invented facts (see `content/site.ts`).
-- **Dials (taste-skill, high-end):** design variance 8, motion intensity 8, visual density 3.
+- **Voice:** plain, specific, short sentences. No buzzwords. No invented facts (see `content/site.ts`). Interface fragments on the service cards are demos with sample numbers and say so.
 
 ## Tokens (all in `app/globals.css`)
 
 | Decision | Value | Why |
 |---|---|---|
-| Theme | Dark only | The lime and the particle field don't hold up on a light page, so the toggle was removed |
-| Background | `#0D0C0B`, surface `#161513` | Warm near-black, never pure black |
-| Text | `#EDE7DD` (15.9:1); muted `#9C9488` (6.5:1) | Both pass WCAG AA on the background and the surface |
-| Hairlines | text colour at 12% and 24% | Structure without heavy rules |
-| Accent | Lime `#D4FF3A`, text on it `#0D0C0B` (16.9:1) | One job: the primary action, focus rings, progress (services rail, process line, active nav dot) and the particles |
-| Type | Instrument Serif 400 for display and headings; Geist 400/500 for text | A serif with character over a clean grotesque. Labels: 12px uppercase, 0.14em tracking. Self-hosted in `public/fonts`, subset to the characters the site uses (Geist cut to weights 400-500), woff2 only, `font-display: swap`; only the serif is preloaded, at high priority; each has a fallback face with matched metrics (`app/globals.css`) |
-| Display size | Up to 140px, line height 0.94, height-capped with svh | Keeps the hero buttons above the fold on 1366x768 |
-| Shape | Pill buttons; square media; no shadows, gradients, glass cards or glow | |
-| Motion | Hover 100ms, UI 200ms, page 300ms, heading reveal 600ms with a 70ms stagger per line; ease-out `cubic-bezier(.22,1,.36,1)` | Transform and opacity only |
+| Theme | Light only | The reference look is white paper with stickers on it |
+| Background | `#FFFFFF`, card fill `#F4F4F1`, inset `#E9E9E5` | Surfaces step by tone, never by shadow |
+| Text | `#141414` (17.4:1); muted `#6E6E69` (5.1:1) | Both pass WCAG AA on white and on the card fill |
+| Outline | `#141414` at 1.5px, plus a `2px 2px 0` hard shadow | The sticker: the one ornament the site has. Cards use a quiet `#E2E2DD` outline instead |
+| Accents | Blue `#1F3DFF` (primary action, focus, the glasses, the footer), lime `#AADF37` (done / good, the closing card), pink `#EF2583` (attention) | One job each. `--signal` maps to blue |
+| Type | Bricolage Grotesque 800 for display and headings (variable instance cut to 600–800, display optical size); Geist 400/500 for text | Heavy, characterful headlines over a clean text face. Self-hosted in `public/fonts`, subset to the characters the site uses, woff2 only, `font-display: swap`; only Bricolage is preloaded |
+| Display size | Up to 84px, line height 1.0, tracking -0.035em; the second phrase of a headline is often muted (`.dim`) | |
+| Shape | 999px pills; 24px cards; 14px inner frames | |
+| Motion | Hover 100ms, UI 200ms, page 300ms, heading reveal 600ms with a 70ms stagger per line, card entrances 700ms with an 80ms stagger; ease-out `cubic-bezier(.22,1,.36,1)`, a small spring for stickers | Transform and opacity only |
 
-## The home scene (`components/scene`)
+## The portrait (`components/hero`)
 
-- One fixed, full-viewport WebGL canvas behind the home page only, written in plain three.js (no React renderer) and loaded as its own chunk after the load event. Inner pages never run live WebGL.
-- One particle buffer, one draw call. Each particle carries random numbers and a shuffled slot; the vertex shader computes eight forms from them and blends the two either side of the scroll position, with a delay that sweeps across the screen so every morph ripples.
-  - 0 hero: a loose cloud that gathers into a dense core (about a third stays behind as dust)
-  - 1 Shopify: five stacked shelves with bright front edges, sliding past each other
-  - 2 backend: the ordered lattice, one particle per grid slot (the only state at full count)
-  - 3 speed: long streaks stretched in depth, flying past the camera
-  - 4 SEO: rings expanding from a centre across a tilted plane
-  - 5 work: the field thins out and recedes so the project screenshots (plain HTML images) lead
-  - 6 process: one flowing path with five nodes that light as the page's process line reaches each step
-  - 7 contact: a calm sphere, slowly turning, behind the very large type
-- Depth: point size falls off with distance, alpha fades into the background, and particles very close to the camera fade out.
-- Text: particles over any `[data-scene-text]` block are drawn at 16% so every line stays readable.
-- Pointer (desktop): particles near the cursor move away and settle back.
-- States are placed by marker elements (`[data-stop-mark]`). A state is fully on when its marker is centred in the viewport, and there is a short hold at each one.
-- Budget: visible particles per state (full only for the lattice, lowest at work); pixel ratio capped at 2 (1.5 on phones); no MSAA. Setup runs in short tasks and the shader compiles asynchronously. The loop pauses when the tab is hidden or the scene's sections are off screen.
-- Fallbacks: below 40 fps (median of five one-second samples after a 5 s warm-up) the loop stops and the scene redraws only when scrolling settles. Reduced motion gets that from the start. Without WebGL 2, a static image is shown.
+- Source: `public/portrait/portrait-data.png`, a 400 × 375 map built from the photograph by a script (R = darkness, G = the glasses' lenses, A = the subject cut out of the studio grey). `portrait-still.webp` is the same drawing rendered as an image, in the HTML, so the hero is complete without JavaScript and before the scene starts.
+- The scene is plain three.js in its own lazy chunk (`portrait-scene.ts`, 33 KB gzipped), loaded by the start gate (desktop: idle after load or the first input; phones: the first touch or scroll). One `Points` object, one draw call, about 20k dots on desktop and 10k on phones.
+- Depth: each row of the map is treated as the cross-section of a rounded body, so the head and shoulders bulge towards the camera and the figure turns as a solid.
+- Motion: the dots fly in from a loose cloud (1.5 s, skipped on phones), the figure turns towards the pointer anywhere on the page (±18°), dots under the pointer move away and settle back, idle breathing. Reduced motion or no WebGL 2: the still only.
+- Budget: pixel ratio capped at 2 (1.5 on phones); the loop runs only while the portrait is on screen and the tab is visible; the renderer is disposed on navigation.
 
 ## Motion system (`lib/motion/runtime.ts`)
 
 - One scroll system: Lenis (desktop, `pointer: fine`) driven by GSAP's ticker and synced to ScrollTrigger. Touch devices keep native scrolling.
-- Start gate (`lib/motion/start-gate.ts`): the scene and the motion runtime load on the first of idle-after-load or the first scroll, pointer move, touch or key press. Until the scene starts, a still of the particle field is drawn into a 2D canvas (never an LCP candidate).
-- Section h2s carry `data-reveal`: SplitText masks the lines and they rise as the heading enters, then the markup is restored. Headings already on screen are never hidden.
-- Services: pinned (a CSS sticky stage over four screens of scroll; the scene input sets the step) only on screens at least 768px wide and 700px tall. If the stage content doesn't fit, `[data-flow]` drops it back to stacked blocks. Phones, short screens, no JavaScript and reduced motion get the four services as normal blocks. Scroll positions are measured again after fonts and images load, and on resize and orientation change.
-- Custom cursor on desktop only: a dot plus a ring that grows into a lime "View" over projects (`data-cursor="view"`).
+- Section h2s carry `data-reveal`: SplitText masks the lines and they rise as the heading enters. Card rows carry `data-rise`: the cards come in one after another. Elements already on screen are never hidden.
+- The process line draws itself along the five steps (across on screens from 768px, down on phones) and lights each marker as it passes.
+- Custom cursor on desktop only: a dot plus a ring that grows into a blue "View" over projects (`data-cursor="view"`).
 - Reduced motion: no Lenis, no cursor, no movement; headings fade in over 150ms.
 
 ## Components
 
-- Project screenshots always sit in `ProjectFrame`: a 2:1 box on the surface colour, image at its own ratio (no crop).
-- Home work section: the four screenshots are stacked in depth; hovering or keyboard-focusing a project name brings its screenshot to the front (CSS `:has()`, no JavaScript).
-- Widths that must not change when the font swaps (the hero headline and intro) are set in `em`, not `ch`: `ch` follows the active font, so the fallback wrapped differently.
+- Header: three floating stickers (mark, navigation, email with a Copy button). Nothing behind them. On phones: mark and a Menu sticker.
+- Project screenshots always sit in `ProjectFrame`: a small browser window (three dots, the site's address) at 2:1, image at its own ratio.
+- Service cards carry an interface fragment (`components/home/fragments.tsx`, `data-ui`): an order going out, an API log, a speed score, an SEO check. Sample data, labelled as such.
+- The work section ends with every project as a sticker on a dotted field, each a link to its case study.
+- Footer: a full blue field with a live clock for Ahmedabad and one for the visitor (the one live, personal thing on the page), the contact stickers and the name at the full page width.
 - Page titles (h1) are never animated; they are often the LCP element.
-- Section labels are plain words, not numbers.
 
 ## Performance rules
 
-- Home JavaScript before first paint under 150 KB gzipped. The scene and the motion runtime are separate lazy chunks.
+- Home JavaScript before first paint under 150 KB gzipped (142 KB after v3, polyfills excluded as they are `nomodule`). The portrait scene and the motion runtime are separate lazy chunks.
 - Client components never import `content/site.ts` (pass data as props) and never use `cn()` (use `cx()`), to keep content and tailwind-merge out of the browser bundle.
 - CSS is inlined. next/font is not used: with this build its font manifest came out empty, so it never emitted preloads.

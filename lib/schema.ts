@@ -35,6 +35,8 @@ export function professionalServiceSchema() {
     "@id": businessId,
     name: `${profile.name}, freelance development`,
     url: site.url,
+    // The 512px app icon (app/icon.png, served at /icon.png).
+    logo: { "@type": "ImageObject", url: `${site.url}/icon.png`, width: 512, height: 512 },
     image: imageUrl(profile.photo, 800),
     email: contact.email,
     address,

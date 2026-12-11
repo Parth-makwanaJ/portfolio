@@ -2,7 +2,7 @@
 
 /**
  * The open mobile menu: shadcn/ui Sheet (Radix Dialog) for focus trapping, Escape to close and
- * aria-modal. Full-screen, dark, large serif links.
+ * aria-modal. Full-screen, white, large display links.
  * Loaded on demand by MobileMenu, so Radix is not in the initial JavaScript.
  */
 
@@ -37,28 +37,29 @@ export default function MobileMenuSheet({
         }}
         className="w-full gap-0 border-0 bg-bg p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none"
       >
-        <div className="flex h-16 items-center justify-between border-b border-rule px-(--gutter)">
-          <SheetTitle className="label font-sans text-fg-muted">Menu</SheetTitle>
+        <div className="flex h-20 items-center justify-between px-(--gutter)">
+          <SheetTitle className="sticker h-11 font-sans">Menu</SheetTitle>
           <SheetDescription className="sr-only">Site navigation</SheetDescription>
-          <SheetClose aria-label="Close menu" className="grid size-11 place-items-center rounded-full shadow-[inset_0_0_0_1px_var(--rule-strong)]">
+          <SheetClose aria-label="Close menu" className="sticker h-11 gap-2 px-4">
+            Close
             <X className="size-4" aria-hidden="true" />
           </SheetClose>
         </div>
 
-        <nav aria-label="Mobile" className="px-(--gutter) pt-4">
-          <ol>
+        <nav aria-label="Mobile" className="px-(--gutter) pt-6">
+          <ol className="space-y-1">
             {links.map((l) => {
               const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
               return (
-                <li key={l.href} className="border-b border-rule">
+                <li key={l.href}>
                   <Link
                     href={l.href}
                     onClick={() => setOpen(false)}
                     aria-current={active ? "page" : undefined}
-                    className="flex items-center gap-4 py-4"
+                    className="flex items-center gap-4 py-2"
                   >
-                    <span className="font-display text-h2">{l.label}</span>
-                    {active && <span aria-hidden="true" className="size-2 rounded-full bg-signal" />}
+                    <span className="font-display text-h1">{l.label}</span>
+                    {active && <span aria-hidden="true" className="size-3 rounded-full bg-blue" />}
                   </Link>
                 </li>
               );
@@ -67,14 +68,10 @@ export default function MobileMenuSheet({
         </nav>
 
         <div className="mt-auto space-y-5 p-(--gutter) pb-8">
-          <Link
-            href="/contact"
-            onClick={() => setOpen(false)}
-            className="btn btn-primary h-14 w-full text-base"
-          >
+          <Link href="/contact" onClick={() => setOpen(false)} className="btn btn-primary h-14 w-full text-base">
             Start a project
           </Link>
-          <a href={`mailto:${email}`} className="block text-small text-fg-muted link-line">
+          <a href={`mailto:${email}`} className="block text-center text-small text-fg-muted link-line">
             {email}
           </a>
         </div>
