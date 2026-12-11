@@ -13,10 +13,10 @@ import { pageMetadata } from "@/lib/seo";
 import { personSchema, professionalServiceSchema, websiteSchema } from "@/lib/schema";
 
 export const metadata = pageMetadata({
-  title: "Parth Makwana | Shopify and Laravel developer, Ahmedabad",
+  title: "Parth Makwana | Backend developer and tech lead, Ahmedabad",
   absoluteTitle: true,
   description:
-    "I build fast Shopify stores and Laravel and Node.js backends, and fix slow sites. Developer and tech lead in Ahmedabad, India, open to freelance work.",
+    "I build solid backends, AI tools and fast websites. Backend developer and tech lead in Ahmedabad, India: Laravel, Node.js, AI, AWS and Shopify. Taking on new freelance projects.",
   path: "/",
 });
 

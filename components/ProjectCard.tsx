@@ -36,6 +36,8 @@ export function ProjectCard({
     >
       <ProjectFrame
         image={project.image}
+        title={project.name}
+        stack={project.stack}
         host={host}
         sizes={sizes}
         preload={preload}

@@ -58,12 +58,16 @@ export function Footer() {
           <BackToTop className={sticker} />
         </div>
 
-        <p
-          aria-hidden="true"
-          className="mt-10 -mb-[0.12em] overflow-hidden font-display text-mega font-extrabold whitespace-nowrap md:mt-14"
-        >
-          {profile.name}
-        </p>
+        {/* The name at exactly the container's width: the font size is a fraction of the container
+            inline size (cqi), measured once for this name in Bricolage 800 (width / font-size = 6.40). */}
+        <div className="mt-10 [container-type:inline-size] md:mt-14">
+          <p
+            aria-hidden="true"
+            className="footer-name -mb-[0.12em] overflow-hidden font-display font-extrabold whitespace-nowrap"
+          >
+            {profile.name}
+          </p>
+        </div>
       </div>
 
       <div className="border-t border-white/25">
@@ -79,7 +83,7 @@ export function Footer() {
               <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
             </ul>
           </nav>
-          <p>Shopify · Laravel · Node.js · Speed · SEO</p>
+          <p>Laravel · Node.js · AI · AWS · Shopify</p>
         </div>
       </div>
     </footer>

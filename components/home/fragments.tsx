@@ -1,4 +1,4 @@
-import { Check, Search } from "lucide-react";
+import { ArrowDown, Check, Search } from "lucide-react";
 
 /**
  * Interface fragments for the service cards: small pieces of the product itself, drawn in HTML
@@ -113,7 +113,7 @@ export function SpeedFragment() {
   ];
   return (
     <div aria-hidden="true" className="dots-field p-4 sm:p-5">
-      <div className="mx-auto flex max-w-[22rem] items-center justify-between gap-3 rounded-xl bg-bg p-4 shadow-[inset_0_0_0_1px_var(--rule)]">
+      <div className="mx-auto flex max-w-[22rem] flex-wrap items-center justify-center gap-3 rounded-xl sm:flex-nowrap sm:justify-between bg-bg p-4 shadow-[inset_0_0_0_1px_var(--rule)]">
         <div className="flex flex-col items-center gap-1.5">
           <Gauge value={48} tone="pink" />
           <span className="text-[0.75rem] text-fg-muted">before</span>
@@ -167,6 +167,94 @@ export function SeoFragment() {
             </li>
           ))}
         </ul>
+      </div>
+    </div>
+  );
+}
+
+/** A prompt going in and structured output coming back: an LLM feature from the inside. */
+export function AiFragment() {
+  const fields = [
+    { k: "title", v: "\"Monsoon arrives early in Saurashtra\"" },
+    { k: "category", v: "\"weather\"" },
+    { k: "keywords", v: "[\"monsoon\", \"Saurashtra\", \"rainfall\"]" },
+    { k: "sentiment", v: "\"neutral\"" },
+  ];
+  return (
+    <div aria-hidden="true" className="dots-field p-4 sm:p-5">
+      <div className="mx-auto max-w-[22rem] space-y-2">
+        <div className="rounded-xl bg-bg p-3.5 shadow-[inset_0_0_0_1px_var(--rule)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className={`${chip} bg-surface text-fg-muted`}>prompt</span>
+            <span className="text-[0.6875rem] text-fg-muted tabular-nums">1,240 tokens</span>
+          </div>
+          <p className="mt-2 text-[0.75rem] leading-relaxed">
+            Read the article and return the title, category, up to five keywords and the sentiment as JSON.
+          </p>
+        </div>
+        <div className="flex justify-center text-fg-muted">
+          <ArrowDown className="size-4" />
+        </div>
+        <div className="rounded-xl bg-fg p-3.5 text-bg">
+          <div className="flex items-center justify-between gap-2">
+            <span className={`${chip} bg-lime text-on-lime`}>
+              <Check className="size-3" strokeWidth={3} /> valid JSON
+            </span>
+            <span className="text-[0.6875rem] text-bg/60 tabular-nums">0.9 s</span>
+          </div>
+          <dl className="mt-2.5 space-y-1 text-[0.75rem]">
+            {fields.map((f) => (
+              <div key={f.k} className="flex gap-2">
+                <dt className="w-[5.5rem] shrink-0 text-bg/60">{f.k}</dt>
+                <dd className="min-w-0 truncate text-lime">{f.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A small monitoring panel: uptime, response time and errors over the last day. */
+export function CloudFragment() {
+  // one day of sample response times, minutes
+  const series = [38, 41, 36, 44, 52, 47, 39, 35, 61, 58, 42, 37, 34, 40, 45, 39, 36, 43, 48, 41, 37, 35, 39, 42];
+  const max = 80;
+  const w = 280;
+  const h = 56;
+  const pts = series.map((v, i) => `${(i / (series.length - 1)) * w},${h - (v / max) * h}`).join(" ");
+  const stats = [
+    { k: "Uptime 30d", v: "99.98%" },
+    { k: "p95 response", v: "61 ms" },
+    { k: "Errors 24h", v: "0.02%" },
+  ];
+  return (
+    <div aria-hidden="true" className="dots-field p-4 sm:p-5">
+      <div className="mx-auto max-w-[22rem] rounded-xl bg-bg p-4 shadow-[inset_0_0_0_1px_var(--rule)]">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[0.8125rem] font-medium">api.example.in · AWS Mumbai</p>
+          <span className={`${chip} bg-lime text-on-lime`}>
+            <span className="size-1.5 rounded-full bg-on-lime" /> up
+          </span>
+        </div>
+        <svg viewBox={`0 0 ${w} ${h}`} className="mt-3 h-14 w-full overflow-visible" preserveAspectRatio="none">
+          <polyline points={`0,${h} ${pts} ${w},${h}`} fill="var(--surface-2)" stroke="none" />
+          <polyline points={pts} fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <div className="mt-1 flex justify-between text-[0.625rem] text-fg-muted tabular-nums">
+          <span>00:00</span>
+          <span>12:00</span>
+          <span>now</span>
+        </div>
+        <dl className="mt-3 grid grid-cols-3 gap-2">
+          {stats.map((s) => (
+            <div key={s.k} className="rounded-lg bg-surface px-2.5 py-2">
+              <dt className="text-[0.625rem] text-fg-muted">{s.k}</dt>
+              <dd className="mt-0.5 font-display text-[1rem] font-bold tabular-nums">{s.v}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </div>
   );

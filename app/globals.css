@@ -434,6 +434,15 @@ html {
    out once the first live frame is drawn. The canvas is sized by its container.
    ========================================================================== */
 
+/* Footer name: the width of its container at every viewport. The number is the name's width in
+   Bricolage Grotesque 800 divided by the font size, letter-spacing included (measured in the
+   browser: 6.40; see components/site/Footer.tsx). */
+.footer-name {
+  font-size: calc(100cqi / 6.405);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+}
+
 .portrait-still {
   transition: opacity 500ms var(--ease-out-brand);
 }

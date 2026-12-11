@@ -34,7 +34,7 @@ export function SelectedWork() {
         id="work-title"
         title="Selected"
         dim="work."
-        intro="Stores, backends and web apps. Open one for what the client needed, what I built and the stack."
+        intro="Backends, AI tools, SaaS platforms and stores. Open one for what the client needed, what I built and the stack."
       />
       <ul data-rise className="container-page mt-12 grid gap-4 md:mt-16 md:grid-cols-2 md:gap-5">
         {featured.map((p, i) => (

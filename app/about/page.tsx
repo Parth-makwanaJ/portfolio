@@ -5,14 +5,14 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { SectionHeader } from "@/components/SectionHeader";
 import { FinalCta } from "@/components/home/FinalCta";
 import { JsonLd } from "@/components/site/JsonLd";
-import { awards, experience, profile, stats } from "@/content/site";
+import { awards, education, experience, profile, stats } from "@/content/site";
 import { personSchema } from "@/lib/schema";
 
 export const metadata = pageMetadata({
   title: "About Parth Makwana, developer in Ahmedabad",
   absoluteTitle: true,
   description:
-    "Parth Makwana is a developer and tech lead in Ahmedabad, India. Experience, awards and resume for Shopify, Laravel and Node.js work.",
+    "Parth Makwana is a backend developer and tech lead in Ahmedabad, India. Experience, awards, education and resume: Laravel, Node.js, AI, AWS and Shopify.",
   path: "/about",
   type: "profile",
 });
@@ -114,19 +114,18 @@ export default function AboutPage() {
           </ul>
         </section>
 
-        {profile.education && (
-          <section aria-labelledby="education-title">
-            <SectionHeader label="Education" id="education-title" title="Education" />
-            <div className="container-page mt-12">
-              <div className="border-t border-rule py-8">
-                <h3 className="text-h3">{profile.education.degree}</h3>
-                <p className="mt-2 text-fg-muted">
-                  {profile.education.institution}, {profile.education.years}
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
+        <section aria-labelledby="education-title">
+          <SectionHeader label="Education" id="education-title" title="Education" />
+          <ul className="container-page mt-12 grid grid-cols-1 gap-x-(--grid-gap) md:grid-cols-2">
+            {education.map((e) => (
+              <li key={e.degree} className="border-t border-rule py-8">
+                <p className="text-small text-fg-muted">{e.years}</p>
+                <h3 className="mt-3 text-h3">{e.degree}</h3>
+                <p className="mt-2 text-fg-muted">{e.institution}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
 
       <FinalCta />

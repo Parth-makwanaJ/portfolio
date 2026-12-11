@@ -7,8 +7,8 @@ import { FinalCta } from "@/components/home/FinalCta";
 import { projectsForService, services } from "@/content/site";
 
 export const metadata = pageMetadata({
-  title: "Services: Shopify, backends, speed and SEO",
-  description: "Shopify development, Laravel and Node.js backends, speed and Core Web Vitals fixes, and technical SEO audits by Parth Makwana.",
+  title: "Services: backends, AI, cloud, Shopify, speed and SEO",
+  description: "Laravel and Node.js backends, AI integration, AWS deployment and Grafana monitoring, Shopify development, speed fixes and technical SEO audits by Parth Makwana.",
   path: "/services",
 });
 

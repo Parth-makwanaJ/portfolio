@@ -1,7 +1,8 @@
 """Builds the hero portrait data from the photograph (public/portrait/*).
 Usage: python -I scripts/portrait.py <Myself.png at 3968x4288> public/portrait
-Outputs portrait-data.png (R = darkness, G = the glasses lenses, A = subject) and portrait-still.webp
-(the same drawing as an image, shown before the WebGL scene starts). Needs Pillow and numpy."""
+Outputs portrait-data.png (R = tone 0 light .. 1 dark, G = the glasses frame, B = the silhouette
+edge, A = subject) and portrait-still.webp (the same drawing as an image, shown before the WebGL
+scene starts). Needs Pillow and numpy."""
 import sys, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 src, outdir = sys.argv[1], sys.argv[2]
@@ -27,46 +28,58 @@ mi = mi.filter(ImageFilter.MaxFilter(7))
 outside = mi.copy(); ImageDraw.floodfill(outside, (0, 0), 128)
 arr = np.asarray(outside)
 mask = (arr != 128)                      # everything not reached from the outside is subject
+mask_img = Image.fromarray((mask * 255).astype(np.uint8))
+# silhouette edge: the band just inside the outline, kept crisp by the scene
+inner = np.asarray(mask_img.filter(ImageFilter.MinFilter(13))) > 128
+edge = mask & ~inner
 # drop the bottom edge: fade the last rows so the cut looks intentional
 mask_f = mask.astype(np.float32)
 fade = np.clip((H - ys) / 140.0, 0, 1)   # bottom 140px fade out
 mask_f *= fade
-# darkness relative to the fitted background (0 light .. 1 dark), on the subject only
-dark = np.clip((bgfit - lum) / 110.0, 0, 1) ** 1.35
-dark = np.where(mask, dark, 0)
-# a mild floor so light skin still gets dots
-dark = np.where(mask, np.maximum(dark, 0.18), 0)
+edge &= ys < H - 150                     # the cut at the bottom is not an edge of the figure
 
-# lens tint: two ellipses over the glasses
-lens = Image.new('L', (W, H), 0); d = ImageDraw.Draw(lens)
-for cx, cy in ((690, 374), (838, 374)):
-    d.ellipse((cx-62, cy-40, cx+62, cy+40), fill=255)
-lens_a = np.asarray(lens).astype(np.float32) / 255 * mask
-dark = np.where(lens_a > 0.5, 0.75, dark)
-out = np.stack([dark*255, lens_a*255, np.zeros_like(dark), mask_f*255], -1).astype(np.uint8)
+# tone: absolute brightness of the photo, 0 light .. 1 dark. The hair and beard end up near 1,
+# the skin near 0.2, the t-shirt around 0.5 before it is lightened below.
+lum_s = np.asarray(Image.fromarray(lum.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32)
+tone = np.clip((175.0 - lum_s) / 150.0, 0, 1) ** 1.1
+# the t-shirt is the biggest dark area; lighten it most so the face is the darkest thing.
+shirt = np.clip((ys - 700) / 120.0, 0, 1)        # 0 above the collar, 1 from y=820 down
+tone = tone * (1 - 0.5 * shirt)
+tone = np.where(mask, np.maximum(tone, 0.08), 0)
+
+# glasses: a clean frame outline (no lens tint). Two rounded ellipses and the bridge.
+frame = Image.new('L', (W, H), 0); d = ImageDraw.Draw(frame)
+LENS = ((690, 374), (838, 374)); RX, RY, T = 64, 42, 9
+for cx, cy in LENS:
+    d.ellipse((cx-RX, cy-RY, cx+RX, cy+RY), outline=255, width=T)
+d.line((LENS[0][0]+RX-2, 368, LENS[1][0]-RX+2, 368), fill=255, width=T)
+frame_a = (np.asarray(frame) > 128) & mask
+
+out = np.stack([tone*255, frame_a*255, edge*255, mask_f*255], -1).astype(np.uint8)
 data = Image.fromarray(out, 'RGBA').resize((400, 375), Image.LANCZOS)
 data.save(f'{outdir}/portrait-data.png', optimize=True)
-# overlay check
-chk = c.copy().resize((800, 750)); ov = Image.fromarray((lens_a*255).astype(np.uint8)).resize((800,750))
-chk.paste(Image.new('RGB', chk.size, (31,61,255)), (0,0), ov.point(lambda v: v//2))
-chk.save(f'{outdir}/check-lens.png')
-# still render: stipple on white, same sampling idea (grid with jitter, keep by darkness)
+
+# still render: stipple on white with the same rules as the scene (see portrait-scene.ts):
+# keep probability, size and grey follow the tone; the edge and the frame are always drawn in ink.
 rng = np.random.default_rng(7)
 S = 1000; sc = S / W
 still = Image.new('RGB', (S, int(H*sc)), (255,255,255)); sd = ImageDraw.Draw(still)
-step = 5.2
 dsm = np.asarray(data.resize((W, H), Image.BILINEAR)).astype(np.float32)/255
+INK = np.array((20, 20, 20)); LIGHT = np.array((176, 176, 170))
+step = 5.2; DENSITY = 0.66
+def keep_prob(t, special):
+    return 1.0 if special else DENSITY * (0.22 + 0.78 * t)
 for y in np.arange(2, H, step):
     for x in np.arange(2, W, step):
         xi, yi = int(x), int(y)
-        md = dsm[yi, xi, 3]
-        if md < 0.5: continue
-        dk = dsm[yi, xi, 0]
-        if rng.random() > dk*1.15: continue
+        if dsm[yi, xi, 3] < 0.5: continue
+        t = dsm[yi, xi, 0]
+        special = dsm[yi, xi, 1] > 0.5 or dsm[yi, xi, 2] > 0.5
+        if rng.random() > keep_prob(t, special): continue
         jx, jy = x + rng.uniform(-1.6,1.6), y + rng.uniform(-1.6,1.6)
-        r = (0.9 + 1.7*dk) * sc * 2.2
-        col = (31,61,255) if dsm[yi, xi, 1] > 0.5 else (20,20,20)
+        tt = 1.0 if special else t
+        r = (0.75 + 1.05*tt) * sc * 2.2
+        col = tuple(int(v) for v in (LIGHT + (INK - LIGHT) * tt ** 0.8))
         sd.ellipse((jx*sc-r, jy*sc-r, jx*sc+r, jy*sc+r), fill=col)
 still.save(f'{outdir}/portrait-still.webp', quality=82, method=6)
-still.resize((500, int(H*sc)//2)).save(f'{outdir}/check-still.png')
-print('mask area', mask.mean(), 'data size', data.size)
+print('mask area', mask.mean(), 'data size', data.size, 'edge px', int(edge.sum()), 'frame px', int(frame_a.sum()))

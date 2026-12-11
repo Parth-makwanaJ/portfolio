@@ -12,10 +12,10 @@ export function Hero() {
   return (
     <section id="hero" aria-labelledby="hero-title" className="container-page pt-6 text-center md:pt-10">
       <h1 id="hero-title" className="mx-auto max-w-[23ch] text-display">
-        I build Shopify stores, <span className="dim">solid backends &amp; fast sites.</span>
+        I build solid backends, <span className="dim">AI tools &amp; fast websites.</span>
       </h1>
-      <p className="mx-auto mt-6 max-w-[38ch] text-lead text-fg-muted">
-        {profile.jobTitle} in {profile.location.city}, {profile.location.country}. {profile.availability}.
+      <p className="mx-auto mt-6 max-w-[44ch] text-lead text-fg-muted">
+        {profile.jobTitle} in {profile.location.city}, {profile.location.country}. Laravel, Node.js, AI, AWS and Shopify. {profile.availability}.
       </p>
       <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <MagneticButton href="/contact">Start a project</MagneticButton>

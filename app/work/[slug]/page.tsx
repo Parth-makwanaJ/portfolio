@@ -55,6 +55,7 @@ export default async function CaseStudy({ params }: Props) {
         </ul>
       ),
     },
+    { k: "Role", v: project.role },
     { k: "Stack", v: project.stack.join(", ") },
     ...(project.engagement ? [{ k: "Context", v: project.engagement }] : []),
     ...(project.live && host
@@ -95,7 +96,7 @@ export default async function CaseStudy({ params }: Props) {
           {project.video ? (
             <VideoShowcase mp4={project.video.mp4} webm={project.video.webm} poster={project.video.poster} label={project.video.label} />
           ) : (
-            <ProjectFrame image={project.image} sizes="(min-width: 1472px) 1376px, 100vw" preload />
+            <ProjectFrame image={project.image} title={project.name} stack={project.stack} host={host} sizes="(min-width: 1472px) 1376px, 100vw" preload={project.image !== null} />
           )}
         </div>
 
@@ -179,7 +180,7 @@ export default async function CaseStudy({ params }: Props) {
           headline: `${project.name}: ${project.category} case study`,
           description: project.summary,
           url: `${site.url}/work/${project.slug}`,
-          image: imageUrl(project.image),
+          ...(project.image ? { image: imageUrl(project.image) } : {}),
           keywords: project.stack.join(", "),
           creator: { "@type": "Person", name: profile.name, url: site.url },
           ...(project.live ? { sameAs: project.live } : {}),

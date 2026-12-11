@@ -1,9 +1,12 @@
 /**
  * The hero portrait as a point cloud, in plain three.js (loaded as its own chunk).
  *
- * Source: public/portrait/portrait-data.png, a 400 x 375 map built from the photograph by a
- * script (R = darkness, G = the glasses' lenses, A = the subject). One point per map pixel kept
- * with a probability that follows the darkness, so the dots read as a stipple drawing. Depth
+ * Source: public/portrait/portrait-data.png, a 400 x 375 map built from the photograph by
+ * scripts/portrait.py (R = tone, 0 light to 1 dark; G = the glasses frame; B = the silhouette
+ * edge; A = the subject). One point per map pixel, kept with a probability that follows the
+ * tone; the tone also sets each dot's grey, opacity and size, so the eyes, nose, mouth and beard
+ * read as shapes and the t-shirt stays light. The edge and the frame are always drawn, in ink,
+ * so the outline is crisp at any density. Depth
  * comes from the subject's silhouette: each row of the map is treated as the cross-section of a
  * rounded body, so the head and shoulders bulge towards the camera and the figure turns as a
  * solid when the group rotates.
@@ -18,7 +21,7 @@ import * as THREE from "three";
 
 const MAP = "/portrait/portrait-data.png";
 const INK = "#141414";
-const BLUE = "#1f3dff";
+const LIGHT = "#b0b0aa";
 
 const vertex = /* glsl */ `
   uniform float uAssemble;
@@ -28,8 +31,8 @@ const vertex = /* glsl */ `
   uniform float uScale;
   attribute vec3 aRand;
   attribute float aSize;
-  attribute float aTint;
-  varying float vTint;
+  attribute float aTone;
+  varying float vTone;
   varying float vAlpha;
 
   float easeOut(float t) { return 1.0 - pow(1.0 - t, 3.0); }
@@ -55,23 +58,23 @@ const vertex = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
     gl_PointSize = aSize * uScale * (2.4 / -mv.z) * (0.55 + 0.45 * e);
-    vTint = aTint;
-    vAlpha = 0.2 + 0.8 * e;
+    vTone = aTone;
+    vAlpha = (0.55 + 0.45 * aTone) * (0.2 + 0.8 * e);
   }
 `;
 
 const fragment = /* glsl */ `
   precision mediump float;
   uniform vec3 uInk;
-  uniform vec3 uBlue;
-  varying float vTint;
+  uniform vec3 uLight;
+  varying float vTone;
   varying float vAlpha;
   void main() {
     vec2 c = gl_PointCoord - 0.5;
     float d = length(c);
     float a = 1.0 - smoothstep(0.38, 0.5, d);
     if (a < 0.02) discard;
-    gl_FragColor = vec4(mix(uInk, uBlue, vTint), a * vAlpha);
+    gl_FragColor = vec4(mix(uLight, uInk, pow(vTone, 0.8)), a * vAlpha);
   }
 `;
 
@@ -117,7 +120,7 @@ function buildGeometry(map: ImageData, density: number) {
   const pos: number[] = [];
   const rand: number[] = [];
   const size: number[] = [];
-  const tint: number[] = [];
+  const tone: number[] = [];
   for (let y = 0; y < H; y++) {
     if (rowL[y] < 0) continue;
     const cx = (rowL[y] + rowR[y]) / 2;
@@ -126,8 +129,9 @@ function buildGeometry(map: ImageData, density: number) {
     for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4;
       if (data[i + 3] <= 128) continue;
-      const dark = data[i] / 255;
-      if (rnd() > dark * density) continue;
+      const special = data[i + 1] > 128 || data[i + 2] > 128; // frame or edge: always drawn
+      const t = special ? 1 : data[i] / 255;
+      if (!special && rnd() > density * (0.22 + 0.78 * t)) continue;
       const nx = (x + rnd() - 0.5 - W / 2) / H; // units: height = 1
       const ny = 0.5 - (y + rnd() - 0.5) / H;
       const dx = (x - cx) / rx;
@@ -135,21 +139,21 @@ function buildGeometry(map: ImageData, density: number) {
       const nz = bulge * depthR * 1.3 + (rnd() - 0.5) * 0.02;
       pos.push(nx, ny, nz);
       rand.push(rnd(), rnd(), rnd());
-      size.push(2.2 + 2.6 * dark);
-      tint.push(data[i + 1] > 128 ? 1 : 0);
+      size.push(special ? 2.4 : 1.5 + 1.7 * t);
+      tone.push(t);
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("aRand", new THREE.Float32BufferAttribute(rand, 3));
   g.setAttribute("aSize", new THREE.Float32BufferAttribute(size, 1));
-  g.setAttribute("aTint", new THREE.Float32BufferAttribute(tint, 1));
+  g.setAttribute("aTone", new THREE.Float32BufferAttribute(tone, 1));
   return { geometry: g, ratio, count: size.length };
 }
 
 export async function mountPortrait(container: HTMLElement, opts: Options): Promise<() => void> {
   const map = await loadMap();
-  const { geometry } = buildGeometry(map, opts.phone ? 0.5 : 0.92);
+  const { geometry } = buildGeometry(map, opts.phone ? 0.25 : 0.4);
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.phone ? 1.5 : 2));
@@ -170,7 +174,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     uPointerOn: { value: 0 },
     uScale: { value: 1 },
     uInk: { value: new THREE.Color(INK) },
-    uBlue: { value: new THREE.Color(BLUE) },
+    uLight: { value: new THREE.Color(LIGHT) },
   };
   const material = new THREE.ShaderMaterial({
     uniforms,

@@ -8,12 +8,14 @@
  */
 
 export type ServiceSlug =
-  | "shopify-development"
   | "backend-api-development"
+  | "ai-integration"
+  | "cloud-monitoring"
+  | "shopify-development"
   | "speed-core-web-vitals"
   | "seo-audits";
 
-export type ProjectCategory = "Shopify" | "Backend & APIs" | "Web apps";
+export type ProjectCategory = "Backend" | "AI" | "Shopify" | "SaaS";
 
 export type Image = {
   /** Full resizer URL with a "{size}" placeholder and "?ar=height/width", filled in by lib/image-loader.ts. */
@@ -28,6 +30,8 @@ export type Project = {
   slug: string;
   name: string;
   category: ProjectCategory;
+  /** Your role on the project, as on the resume. */
+  role: string;
   /** Services this project is proof for. The first one is the primary service. */
   services: ServiceSlug[];
   /** Freelance, or built while employed somewhere. */
@@ -40,7 +44,8 @@ export type Project = {
   result: string | null;
   stack: string[];
   live: string | null;
-  image: Image;
+  /** null when there is no screenshot: the UI shows a text card, never a fake one. */
+  image: Image | null;
   /** Optional screen recording for the case study. mp4 and/or webm URL, poster reserves the space. */
   video?: { mp4?: string; webm?: string; poster: Image; label: string };
   featured: boolean;
@@ -81,6 +86,8 @@ export type Role = {
 };
 
 export type Award = { name: string; issuer: string; year: string | null; note: string };
+
+export type Education = { degree: string; institution: string; years: string };
 
 export type Stat = { value: number; suffix: string; label: string; confirmed: boolean };
 
@@ -123,11 +130,11 @@ export const site = {
 export const profile = {
   name: "Parth Makwana",
   firstName: "Parth",
-  jobTitle: "Developer and tech lead",
+  jobTitle: "Backend developer and tech lead",
   location: { city: "Ahmedabad", region: "Gujarat", country: "India", countryCode: "IN" },
-  headline: "Fast Shopify stores and solid backends for growing businesses.",
+  headline: "I build solid backends, AI tools & fast websites.",
   intro:
-    "I'm Parth, a developer and tech lead in Ahmedabad, India. I build Shopify stores, Laravel and Node.js backends, and I make slow sites fast.",
+    "I'm Parth, a backend developer and tech lead in Ahmedabad, India. I build Laravel and Node.js backends, add AI features to products, run them on AWS, and build Shopify stores.",
   availability: "Taking on new freelance projects",
   // TODO: where do you take clients from? e.g. ["India", "United Kingdom", "United States"] or "Worldwide".
   // Used for areaServed in structured data; left out while null.
@@ -138,8 +145,6 @@ export const profile = {
   // TODO: write your story for /about in your own words (3 to 5 short paragraphs).
   // How you started, what you work on now, how you like to work with clients.
   story: [] as string[],
-  // TODO: add your education (degree, institution, years).
-  education: null as { degree: string; institution: string; years: string } | null,
 };
 
 export const contact = {
@@ -147,8 +152,10 @@ export const contact = {
   // WhatsApp and booking links come from env vars:
   // NEXT_PUBLIC_WHATSAPP_URL and NEXT_PUBLIC_BOOKING_URL
   projectTypes: [
-    "Shopify store",
     "Backend or API",
+    "AI feature",
+    "Cloud and monitoring",
+    "Shopify store",
     "Speed / Core Web Vitals",
     "SEO audit",
     "Something else",
@@ -163,34 +170,8 @@ export const socials = [
   { name: "X", href: "https://x.com/parthx09", handle: "@parthx09" },
 ] as const;
 
-export const stats: Stat[] = [
-  // TODO: confirm all three numbers. They are copied from the current site.
-  { value: 3, suffix: "+", label: "Years building for the web", confirmed: false },
-  { value: 40, suffix: "+", label: "Projects shipped", confirmed: false },
-  { value: 25, suffix: "+", label: "Clients", confirmed: false },
-];
 
 export const services: Service[] = [
-  {
-    slug: "shopify-development",
-    name: "Shopify development",
-    short: "Stores built from scratch or improved, with payments and shipping wired in.",
-    summary:
-      "I build Shopify stores from scratch and keep existing ones improving. Custom sections, payment gateways and shipping automation, set up so you can run the store yourself.",
-    included: [
-      "New store build or rebuild on a custom theme",
-      "Custom sections and features your theme does not have",
-      "Payment gateway setup",
-      "Shipping automation, for example with Shiprocket",
-      "Ongoing maintenance and improvements",
-    ],
-    forWho: [
-      "Brands launching their first proper online store",
-      "Stores that have outgrown their theme",
-      "Teams that need a developer on call for their store",
-    ],
-    stack: ["Shopify", "Liquid", "JavaScript"],
-  },
   {
     slug: "backend-api-development",
     name: "Backend and API development",
@@ -210,6 +191,66 @@ export const services: Service[] = [
       "Teams whose current backend is slow or hard to change",
     ],
     stack: ["Laravel", "Node.js", "PHP", "MySQL", "SQL Server", "Redis", "Firebase"],
+  },
+  {
+    slug: "ai-integration",
+    name: "AI integration",
+    short: "LLM features in real products: content tools, prompt pipelines, structured output.",
+    summary:
+      "I add language-model features to real products: content tools, classification and extraction, and prompt pipelines that return structured output your app can rely on. Built into the backend, with the model as one dependency among others.",
+    included: [
+      "LLM features inside an existing web or mobile product",
+      "Content tools: summaries, rewrites, keywords and tags",
+      "Prompt pipelines with structured (JSON) output and validation",
+      "Hugging Face models and hosted model APIs",
+      "Python scripts and small ML jobs",
+    ],
+    forWho: [
+      "Products adding their first AI feature",
+      "Content teams that want tooling, not a chatbot",
+      "Businesses with a pile of text to classify or extract from",
+    ],
+    stack: ["Python", "Node.js", "Hugging Face", "LLM APIs"],
+  },
+  {
+    slug: "cloud-monitoring",
+    name: "Cloud and monitoring",
+    short: "AWS deployment, Grafana dashboards, uptime and performance monitoring.",
+    summary:
+      "I deploy backends to AWS and DigitalOcean, keep them running with PM2 and Redis, and put a Grafana dashboard in front of them so you see uptime, response times and errors before your customers do.",
+    included: [
+      "AWS or DigitalOcean deployment and server setup",
+      "Process management with PM2, caching with Redis",
+      "Grafana dashboards for uptime, latency and errors",
+      "Alerts when something goes wrong",
+      "Backups and a short runbook",
+    ],
+    forWho: [
+      "Apps that go down and nobody knows until a customer says so",
+      "Teams moving off shared hosting",
+      "Backends that need to handle more traffic",
+    ],
+    stack: ["AWS", "DigitalOcean", "Grafana", "PM2", "Redis"],
+  },
+  {
+    slug: "shopify-development",
+    name: "Shopify development",
+    short: "Stores built from scratch or improved, with payments and shipping wired in.",
+    summary:
+      "I build Shopify stores from scratch and keep existing ones improving. Custom sections, payment gateways and shipping automation, set up so you can run the store yourself.",
+    included: [
+      "New store build or rebuild on a custom theme",
+      "Custom sections and features your theme does not have",
+      "Payment gateway setup",
+      "Shipping automation, for example with Shiprocket",
+      "Ongoing maintenance and improvements",
+    ],
+    forWho: [
+      "Brands launching their first proper online store",
+      "Stores that have outgrown their theme",
+      "Teams that need a developer on call for their store",
+    ],
+    stack: ["Shopify", "Liquid", "JavaScript"],
   },
   {
     slug: "speed-core-web-vitals",
@@ -253,20 +294,25 @@ export const services: Service[] = [
   },
 ];
 
+/**
+ * Projects, from the resume. The first four are featured on the home page. Projects without a
+ * screenshot (image: null) are shown as a text card, never a fake screenshot.
+ */
 export const projects: Project[] = [
   {
     slug: "sandesh",
     name: "Sandesh",
-    category: "Backend & APIs",
+    category: "Backend",
+    role: "Lead Backend Developer",
     services: ["backend-api-development", "speed-core-web-vitals"],
-    // TODO: confirm. Sandesh is your current employer, so this is not freelance work.
     engagement: "At Sandesh Digital",
-    summary: "News CMS and APIs for a large Gujarati news site with a high-volume database.",
+    summary: "Large-scale news CMS and API system for a Gujarati news site with a high-volume database.",
     need: "A large news publisher needed a CMS and APIs that could handle a high volume of articles and readers.",
     built: [
       "Led development of the news CMS and the API layer",
-      "Built core CMS modules",
+      "Built the core CMS modules",
       "Optimised the Node.js APIs against a high-volume database",
+      "Managed the backend architecture for dynamic content delivery",
     ],
     // TODO: add a real result (for example response time, traffic handled, publishing time saved).
     result: null,
@@ -278,80 +324,82 @@ export const projects: Project[] = [
   {
     slug: "matrubharti",
     name: "Matrubharti",
-    category: "Backend & APIs",
-    services: ["backend-api-development"],
-    // TODO: freelance, or at NicheTech / Sandesh Digital?
+    category: "Backend",
+    role: "Lead Developer",
+    services: ["backend-api-development", "cloud-monitoring"],
     engagement: null,
-    summary: "Backend APIs and payment services for a story and book publishing app.",
-    need: "A platform where people publish and read stories and books needed a backend for its Flutter app, including payments.",
+    summary: "APIs, payment microservices and admin dashboard for a digital content platform's Flutter app.",
+    need: "A platform where people publish and read stories and books needed a backend for its Flutter app, including payments and media storage.",
     built: [
-      "Led the backend APIs behind the Flutter app",
+      "Led the APIs powering the Flutter app",
       "Built payment microservices",
-      "Managed the admin dashboard",
+      "Managed the core PHP admin dashboard",
+      "Integrated DigitalOcean Spaces for media",
       "Added Redis caching",
     ],
     // TODO: add a real result.
     result: null,
-    stack: ["Node.js", "Laravel", "PHP", "Redis"],
+    stack: ["Node.js", "Laravel", "Core PHP", "Redis", "DigitalOcean Spaces"],
     live: "https://matrubharti.com/",
     image: cdnImage("2024/09/09/Matrubharti.png", 1885, 945, "Matrubharti homepage inviting readers to publish and read stories, novels and books"),
     featured: true,
   },
   {
-    slug: "crystal-world",
-    name: "Crystal World",
-    category: "Shopify",
-    services: ["shopify-development"],
-    // TODO: freelance, or at NicheTech?
+    slug: "pragati-finance",
+    name: "Pragati Finance",
+    category: "Backend",
+    role: "Lead Backend Developer",
+    services: ["backend-api-development"],
     engagement: null,
-    summary: "Shopify store built from scratch, with payments and Shiprocket delivery automation.",
-    need: "A crystal shop needed an online store that could take payments and ship orders without manual work.",
+    summary: "Financial management platform: interest, brokerage and transaction tracking with role-based access.",
+    need: "A finance business needed software to calculate interest and brokerage, track every transaction, and keep financial operations secure.",
     built: [
-      "Built the Shopify store from scratch",
-      "Set up the payment gateways",
-      "Automated delivery handling through Shiprocket",
+      "Led backend development of the financial modules",
+      "Interest calculation, brokerage and transaction tracking",
+      "User management and role-based access control",
+      "Secure financial operations",
     ],
     // TODO: add a real result.
     result: null,
-    stack: ["Shopify", "Shiprocket"],
-    live: "https://crystalworlld.com/",
-    image: cdnImage("2024/09/09/crystalworlld.png", 1895, 886, "Crystal World Shopify store showing the founder's story next to the shop menu"),
+    stack: ["Node.js"],
+    live: null,
+    image: cdnImage("2024/09/09/Pragati.png", 1914, 908, "Pragati Finance dashboard with transaction totals and a daily transactions table"),
     featured: true,
   },
   {
-    slug: "champions-cricket-club",
-    name: "Champions Cricket Club",
-    category: "Web apps",
-    services: ["backend-api-development"],
-    // TODO: freelance, or at NicheTech?
+    slug: "keyword-generator",
+    name: "Keyword Generator",
+    category: "AI",
+    role: "Python Developer",
+    services: ["ai-integration", "seo-audits"],
     engagement: null,
-    summary: "Laravel club management system for players, subscriptions, events and venues.",
-    need: "A cricket club needed one system to manage players, subscriptions, events, teams and venues.",
+    summary: "SEO tool that extracts relevant keywords from any content with a Hugging Face language model.",
+    need: "An SEO workflow needed relevant keywords pulled out of any piece of content without a person reading it first.",
     built: [
-      "Built the club management system in Laravel",
-      "Player registration and subscriptions",
-      "Events, teams and venue management",
+      "Keyword extraction with a Hugging Face language model",
+      "Default prompt logic that works on any content",
     ],
     // TODO: add a real result.
     result: null,
-    stack: ["Laravel", "MySQL"],
-    live: "https://championscricket.club/",
-    image: cdnImage("2024/09/09/3c.png", 1903, 908, "Champions Cricket Club homepage with a batsman mid-shot and a register button"),
+    stack: ["Python", "Hugging Face"],
+    live: null,
+    image: null,
     featured: true,
   },
   {
     slug: "field-tracking-system",
     name: "Field Tracking System",
-    category: "Web apps",
+    category: "SaaS",
+    role: "Backend Developer",
     services: ["backend-api-development"],
-    // TODO: freelance, or at NicheTech?
     engagement: null,
-    summary: "Complaint tracking backend with notifications, serving two companies with separate workflows.",
+    summary: "Complaint tracking platform with a large SQL database and Firebase mobile notifications, serving two companies.",
     need: "Two companies in one group needed to track field complaints, each with its own workflow, in a single system.",
     built: [
-      "Built the backend for the complaint tracking platform",
-      "Designed the logic that keeps each company's workflow separate",
-      "Integrated notifications with Firebase",
+      "Built the backend of the complaint tracking platform on a large SQL database",
+      "Architected the logic that keeps each company's workflow separate",
+      "Firebase notifications to the mobile app",
+      "Supported the junior developers on the project",
     ],
     // TODO: add a real result.
     result: null,
@@ -361,32 +409,197 @@ export const projects: Project[] = [
     featured: false,
   },
   {
-    slug: "pragati-finance",
-    name: "Pragati Finance",
-    category: "Backend & APIs",
+    slug: "sos-saas-platforms",
+    name: "SOS SaaS platforms",
+    category: "SaaS",
+    role: "Backend Developer",
     services: ["backend-api-development"],
-    // TODO: freelance, or at NicheTech?
     engagement: null,
-    summary: "Node.js APIs for interest calculation, brokerage and transaction tracking.",
-    need: "A finance business needed software to calculate interest and brokerage and to track every transaction.",
+    summary: "Complaint handling, engineer trip tracking and installation workflows for Shubham, Renesys, Smart On Side and Benchmark.",
+    need: "Four client platforms (Shubham, Renesys, Smart On Side and Benchmark) needed complaint handling, engineer trip tracking and installation workflows, each with its own rules, in one SaaS codebase.",
     built: [
-      "Led backend API development for the financial modules",
-      "Interest and brokerage calculation",
-      "Transaction tracking",
+      "Complaint handling, engineer trip tracking and installation workflows",
+      "Multi-client logic so each platform runs its own rules",
+      "SQL Server to MySQL sync",
     ],
     // TODO: add a real result.
     result: null,
-    stack: ["Node.js"],
+    stack: ["CodeIgniter", "SQL Server", "MySQL"],
     live: null,
-    image: cdnImage("2024/09/09/Pragati.png", 1914, 908, "Pragati Finance dashboard with transaction totals and a daily transactions table"),
+    image: null,
+    featured: false,
+  },
+  {
+    slug: "sos-migration-node-react",
+    name: "SOS migration to Node.js and React",
+    category: "SaaS",
+    role: "Technical Mentor and Backend Consultant",
+    services: ["backend-api-development"],
+    engagement: null,
+    summary: "Guided the move of the SOS SaaS platforms from CodeIgniter to Node.js and React.",
+    need: "The SOS platforms had outgrown their CodeIgniter codebase and the team needed guidance to move to Node.js and React without breaking what worked.",
+    built: [
+      "Architecture input for the new Node.js and React stack",
+      "API design for the migrated services",
+      "Migration best practices for the team",
+    ],
+    // TODO: add a real result.
+    result: null,
+    stack: ["Node.js", "React", "CodeIgniter"],
+    live: null,
+    image: null,
+    featured: false,
+  },
+  {
+    slug: "litmus",
+    name: "Litmus",
+    category: "Backend",
+    role: "Full-Stack Developer",
+    services: ["backend-api-development"],
+    engagement: null,
+    // TODO: write the real description of Litmus (what it is, who it is for, what you built).
+    summary: "Full-stack web application built with Next.js (TypeScript) and Supabase.",
+    need: "Full-stack web application built with Next.js (TypeScript) and Supabase.",
+    built: ["Full-stack web application built with Next.js (TypeScript) and Supabase"],
+    result: null,
+    stack: ["Next.js", "TypeScript", "Supabase"],
+    live: null,
+    image: null,
+    featured: false,
+  },
+  {
+    slug: "champions-cricket-club",
+    name: "Champions Cricket Club",
+    category: "Backend",
+    role: "Lead Developer",
+    services: ["backend-api-development"],
+    engagement: null,
+    summary: "Cricket management system with CMS and frontend: players, subscriptions, events, teams and venues.",
+    need: "A cricket club needed one system to manage players, subscriptions, events, teams and venues.",
+    built: [
+      "Led development of the club management system in Laravel, CMS and frontend",
+      "Player registration, login and subscriptions",
+      "Events, team creation and venue management",
+    ],
+    // TODO: add a real result.
+    result: null,
+    stack: ["Laravel", "MySQL"],
+    live: "https://championscricket.club/",
+    image: cdnImage("2024/09/09/3c.png", 1903, 908, "Champions Cricket Club homepage with a batsman mid-shot and a register button"),
+    featured: false,
+  },
+  {
+    slug: "wallaroos",
+    name: "Wallaroos",
+    category: "Backend",
+    role: "Support Developer",
+    services: ["backend-api-development"],
+    engagement: null,
+    summary: "School management system: a real-time chat module for internal communication plus backend features.",
+    need: "A school management system needed a real-time chat for internal communication and ongoing backend work.",
+    built: ["Real-time chat module for internal communication", "Backend features across the system"],
+    // TODO: add a real result.
+    result: null,
+    stack: ["Laravel"],
+    live: null,
+    image: null,
+    featured: false,
+  },
+  {
+    slug: "nichetech-website",
+    name: "NicheTech company website",
+    category: "Backend",
+    role: "Full-Stack Developer",
+    services: ["speed-core-web-vitals", "backend-api-development"],
+    engagement: "At NicheTech Computer Solutions",
+    summary: "Company website made faster: WebP gallery conversion, Redis caching and backend speed improvements.",
+    need: "The company's own website was slow, with a heavy image gallery and uncached pages.",
+    built: ["Converted the gallery to WebP", "Added Redis caching", "Backend speed improvements"],
+    // TODO: add a real result (for example load time before and after).
+    result: null,
+    stack: ["Laravel", "Redis"],
+    live: null,
+    image: null,
+    featured: false,
+  },
+  {
+    slug: "svgu",
+    name: "SVGU",
+    category: "Backend",
+    role: "Support Developer",
+    services: ["backend-api-development"],
+    engagement: null,
+    summary: "College website CMS: enhancements and new features on a Laravel CMS.",
+    need: "A college needed its Laravel website CMS kept up to date with enhancements and new features.",
+    built: ["Enhancements and new features on the Laravel CMS"],
+    // TODO: add a real result.
+    result: null,
+    stack: ["Laravel", "MySQL"],
+    live: null,
+    image: null,
+    featured: false,
+  },
+  {
+    slug: "crystal-world",
+    name: "Crystal World",
+    category: "Shopify",
+    role: "Shopify Developer",
+    services: ["shopify-development"],
+    engagement: null,
+    summary: "Custom Shopify store from scratch, with WhatsApp, payment gateways and Shiprocket automated delivery.",
+    need: "A crystal shop needed an online store that could take payments and ship orders without manual work.",
+    built: [
+      "Built the Shopify store from scratch",
+      "WhatsApp integration and payment gateways",
+      "Automated delivery through Shiprocket",
+    ],
+    // TODO: add a real result.
+    result: null,
+    stack: ["Shopify", "Shiprocket"],
+    live: "https://crystalworlld.com/",
+    image: cdnImage("2024/09/09/crystalworlld.png", 1895, 886, "Crystal World Shopify store showing the founder's story next to the shop menu"),
+    featured: false,
+  },
+  {
+    slug: "white-maison-de-couture",
+    name: "White Maison De Couture",
+    category: "Shopify",
+    role: "Shopify Developer",
+    services: ["shopify-development"],
+    engagement: null,
+    summary: "Responsive Shopify store for a fashion label: product collections, advanced features and WhatsApp.",
+    need: "A designer couture label needed a responsive store that could grow with its collections.",
+    built: ["Responsive Shopify store", "Product collections and advanced store features", "WhatsApp integration"],
+    // TODO: add a real result.
+    result: null,
+    stack: ["Shopify"],
+    live: "https://whitemaisondecouture.com/",
+    image: cdnImage("2024/09/09/WMDC.png", 1904, 910, "White Maison De Couture Shopify store featuring a designer collection"),
+    featured: false,
+  },
+  {
+    slug: "amin-new-york",
+    name: "Amin New York",
+    category: "Shopify",
+    role: "Frontend Developer",
+    services: ["shopify-development"],
+    engagement: null,
+    summary: "Responsive Shopify store customisation and a custom Framer blog page for a menswear brand.",
+    need: "A custom-made menswear brand needed its store customised and a blog that matched it.",
+    built: ["Responsive Shopify store customisation", "Custom blog page in Framer"],
+    // TODO: add a real result.
+    result: null,
+    stack: ["Shopify", "Framer"],
+    live: "https://aminnewyork.com/",
+    image: cdnImage("2024/09/09/aminnewyork.png", 1904, 913, "Amin New York Shopify store showing custom-made menswear"),
     featured: false,
   },
   {
     slug: "duali",
     name: "Duali",
     category: "Shopify",
+    role: "Shopify Developer",
     services: ["shopify-development"],
-    // TODO: freelance, or at NicheTech?
     engagement: null,
     summary: "Ongoing custom features and speed work for a ceramics and home decor Shopify store.",
     need: "A ceramics and home decor brand needed a developer to keep adding features to its Shopify store and keep it fast.",
@@ -407,8 +620,8 @@ export const projects: Project[] = [
     slug: "luxaderme",
     name: "LuxaDerme",
     category: "Shopify",
+    role: "Shopify Developer",
     services: ["shopify-development"],
-    // TODO: freelance, or at NicheTech?
     engagement: null,
     summary: "Fast, responsive Shopify store for a Korean skincare brand.",
     need: "A Korean skincare brand needed a fast store that works well on phones.",
@@ -423,46 +636,13 @@ export const projects: Project[] = [
     image: cdnImage("2024/09/09/luxaderme.png", 1904, 910, "LuxaDerme Shopify store homepage showing Korean skincare products"),
     featured: false,
   },
-  {
-    slug: "white-maison-de-couture",
-    name: "White Maison De Couture",
-    category: "Shopify",
-    services: ["shopify-development"],
-    // TODO: freelance, or at NicheTech?
-    engagement: null,
-    summary: "Shopify store for a designer couture label, built for speed.",
-    need: "A designer couture label needed a store that could grow with its collections and stay fast.",
-    built: [
-      "Built a scalable Shopify store with a focus on speed",
-      // TODO: name 1 or 2 specific things you built for White Maison De Couture.
-    ],
-    // TODO: add a real result.
-    result: null,
-    stack: ["Shopify"],
-    live: "https://whitemaisondecouture.com/",
-    image: cdnImage("2024/09/09/WMDC.png", 1904, 910, "White Maison De Couture Shopify store featuring a designer collection"),
-    featured: false,
-  },
-  {
-    slug: "amin-new-york",
-    name: "Amin New York",
-    category: "Shopify",
-    services: ["shopify-development"],
-    // TODO: freelance, or at NicheTech?
-    engagement: null,
-    summary: "Responsive Shopify store for a custom-made menswear brand.",
-    need: "A custom-made menswear brand needed a store that loads fast and is easy to browse.",
-    built: [
-      "Built and optimised a responsive Shopify store",
-      // TODO: name 1 or 2 specific things you built for Amin New York.
-    ],
-    // TODO: add a real result.
-    result: null,
-    stack: ["Shopify"],
-    live: "https://aminnewyork.com/",
-    image: cdnImage("2024/09/09/aminnewyork.png", 1904, 913, "Amin New York Shopify store showing custom-made menswear"),
-    featured: false,
-  },
+];
+
+export const stats: Stat[] = [
+  // TODO: confirm the years and clients. The project count is the list above.
+  { value: 3, suffix: "+", label: "Years building for the web", confirmed: false },
+  { value: projects.length, suffix: "", label: "Projects in this portfolio", confirmed: true },
+  { value: 25, suffix: "+", label: "Clients", confirmed: false },
 ];
 
 export const experience: Role[] = [
@@ -480,12 +660,16 @@ export const experience: Role[] = [
   },
   {
     company: "NicheTech Computer Solutions",
-    title: "Backend Developer",
+    title: "Backend Developer and Team Lead",
     start: "2023",
-    end: "2025",
-    // TODO: confirm. Inferred from the tech list on the current site.
-    points: ["Built Laravel, Node.js and Shopify projects for clients"],
-    stack: ["Laravel", "Node.js", "Shopify", "Framer"],
+    end: null,
+    points: [
+      "Led a developer team: code reviews and delivery for 10+ client platforms",
+      "Migrations from CodeIgniter to Node.js",
+      "Performance work: Redis caching, WebP conversion and database tuning",
+      "Firebase, DigitalOcean Spaces and payment gateway integrations",
+    ],
+    stack: ["Laravel", "Node.js", "CodeIgniter", "Redis", "Firebase", "DigitalOcean"],
   },
 ];
 
@@ -503,6 +687,11 @@ export const awards: Award[] = [
     year: "2025",
     note: "For technical skill and impact.",
   },
+];
+
+export const education: Education[] = [
+  { degree: "MCA", institution: "Dr Babasaheb Ambedkar Open University", years: "Pursuing" },
+  { degree: "BCA", institution: "C. U. Shah Commerce College", years: "2024" },
 ];
 
 // TODO: confirm these step descriptions match how you work.
@@ -563,6 +752,7 @@ export const techStack: TechGroup[] = [
     items: [
       { name: "PHP", icon: "php" },
       { name: "JavaScript", icon: "javascript" },
+      { name: "TypeScript", icon: "typescript" },
       { name: "Python", icon: "python" },
     ],
   },
@@ -571,8 +761,9 @@ export const techStack: TechGroup[] = [
     items: [
       { name: "Laravel", icon: "laravel" },
       { name: "Node.js", icon: "nodejs" },
-      { name: "CodeIgniter", icon: "codeigniter" },
       { name: "Next.js", icon: "nextjs" },
+      { name: "CodeIgniter", icon: "codeigniter" },
+      { name: "React", icon: "react" },
     ],
   },
   {
@@ -581,30 +772,35 @@ export const techStack: TechGroup[] = [
       { name: "MySQL", icon: "mysql" },
       { name: "SQL Server", icon: "database" },
       { name: "Supabase", icon: "supabase" },
-      { name: "Redis", icon: "redis" },
+      { name: "MongoDB", icon: "mongodb" },
     ],
   },
   {
-    group: "Platforms and cloud",
+    group: "Infra and tools",
     items: [
-      { name: "Shopify", icon: "shopify" },
       { name: "AWS", icon: "aws" },
+      { name: "Grafana (monitoring)", icon: "grafana" },
+      { name: "Redis", icon: "redis" },
       { name: "Firebase", icon: "firebase" },
       { name: "DigitalOcean", icon: "digitalocean" },
       { name: "Vercel", icon: "vercel" },
+      { name: "PM2", icon: "pm2" },
+    ],
+  },
+  {
+    group: "Platforms",
+    items: [
+      { name: "Shopify", icon: "shopify" },
       { name: "Framer", icon: "framer" },
     ],
   },
   {
-    group: "Monitoring",
-    items: [{ name: "Grafana", icon: "grafana" }],
-  },
-  {
     group: "AI",
     items: [
+      { name: "LLM integration", icon: "ai" },
+      { name: "Prompt engineering", icon: "ai" },
       { name: "Hugging Face", icon: "huggingface" },
-      { name: "OpenAI APIs", icon: "openai" },
-      { name: "scikit-learn", icon: "scikitlearn" },
+      { name: "Python ML", icon: "python" },
     ],
   },
 ];
