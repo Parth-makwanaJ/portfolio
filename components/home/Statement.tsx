@@ -13,7 +13,8 @@ export function Statement() {
         What I do
       </h2>
       <p data-reveal className="mx-auto max-w-[24ch] font-display text-statement font-extrabold">
-        I write <span className="pill-word bg-blue text-on-blue [--tilt:1.5deg]">Laravel &amp; Node.js</span> backends, put{" "}
+        I write <span className="pill-word bg-blue text-on-blue [--tilt:1.5deg]">Laravel</span> &amp;{" "}
+        <span className="pill-word bg-blue text-on-blue [--tilt:-1.5deg]">Node.js</span> backends, put{" "}
         <span className="pill-word bg-lime text-on-lime [--tilt:-2deg]">AI</span> to work inside real products, run them on AWS, and
         build Shopify stores that are{" "}
         <span className="whitespace-nowrap">

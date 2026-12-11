@@ -156,13 +156,13 @@
   --font-heading: var(--font-display);
 
   /* type scale (fluid). Display at 800; text at 400 and 500. */
-  --text-display: clamp(2.625rem, 1.3rem + 5.2vw, 5.25rem);
+  --text-display: clamp(2.375rem, 1.1rem + 5.2vw, 5.25rem);
   --text-display--line-height: 1;
   --text-display--letter-spacing: -0.035em;
   --text-mega: clamp(3.5rem, -1rem + 17vw, 13.5rem);
   --text-mega--line-height: 0.86;
   --text-mega--letter-spacing: -0.045em;
-  --text-h1: clamp(2.5rem, 1.3rem + 4.2vw, 4.75rem);
+  --text-h1: clamp(2.25rem, 1.1rem + 4.2vw, 4.75rem);
   --text-h1--line-height: 1;
   --text-h1--letter-spacing: -0.03em;
   --text-h2: clamp(2.125rem, 1.2rem + 3.2vw, 4rem);
@@ -246,7 +246,8 @@
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
-  padding-inline: var(--gutter);
+  /* the gutter, or the phone's safe area (notch, rounded corners) when that is larger */
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
 }
 
 /* 4 columns on phones, 12 from 768px (layout only; never drawn) */
@@ -352,15 +353,17 @@
 /* Buttons: pills. Primary is black; blue is for the one key action. */
 @utility btn {
   display: inline-flex;
-  height: 3rem;
+  min-height: 3rem;
+  max-width: 100%;
+  text-align: center;
   align-items: center;
   justify-content: center;
   gap: 0.625rem;
   border-radius: 999px;
   padding-inline: 1.375rem;
+  padding-block: 0.5rem;
   font-size: 0.9375rem;
   font-weight: 500;
-  white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--ease-out-brand),
     color var(--dur-fast) var(--ease-out-brand),
@@ -428,19 +431,32 @@ html.lenis body {
 html {
   scroll-padding-top: 6rem;
 }
+/* Safety net only: every horizontal overflow is fixed at its source (scripts/check-overflow.mjs
+   checks). This keeps a stray transformed or shadowed element from letting a phone pan sideways. */
+html,
+body {
+  overflow-x: clip;
+}
 
 /* ==========================================================================
    Hero portrait: the still (a stipple render) sits under the WebGL canvas and fades
    out once the first live frame is drawn. The canvas is sized by its container.
    ========================================================================== */
 
-/* Footer name: the width of its container at every viewport. The number is the name's width in
-   Bricolage Grotesque 800 divided by the font size, letter-spacing included (measured in the
-   browser: 6.40; see components/site/Footer.tsx). */
+/* Footer name: an inline SVG whose text is stretched to the viewBox width (textLength), so it is
+   exactly the container's width at every viewport, with any font scaling and even before the
+   display face has loaded (see components/site/Footer.tsx). */
 .footer-name {
-  font-size: calc(100cqi / 6.405);
-  line-height: 0.86;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.footer-name text {
+  font-family: var(--font-display);
+  font-weight: 800;
   letter-spacing: -0.045em;
+  fill: currentColor;
 }
 
 .portrait-still {
@@ -491,6 +507,17 @@ html {
   gap: 0.875rem 0.75rem;
   padding: 1.5rem 1.25rem 0;
 }
+/* In the flow, a long name may wrap inside its sticker (large system text on a narrow phone). */
+.cloud-list .sticker {
+  height: auto;
+  min-height: 2.75rem;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+[data-scatter] .cloud-list .sticker {
+  white-space: nowrap;
+}
 .cloud-item {
   transform: rotate(var(--r));
   transition: transform var(--dur-base) var(--ease-spring);
@@ -538,16 +565,18 @@ html {
    Custom cursor (desktop, pointer: fine, no reduced motion; added by the runtime)
    ========================================================================== */
 
-html.has-cursor,
-html.has-cursor a,
-html.has-cursor button,
-html.has-cursor [role="button"] {
-  cursor: none;
-}
-html.has-cursor input,
-html.has-cursor textarea,
-html.has-cursor select {
-  cursor: auto;
+@media (hover: hover) and (pointer: fine) {
+  html.has-cursor,
+  html.has-cursor a,
+  html.has-cursor button,
+  html.has-cursor [role="button"] {
+    cursor: none;
+  }
+  html.has-cursor input,
+  html.has-cursor textarea,
+  html.has-cursor select {
+    cursor: auto;
+  }
 }
 .cursor {
   position: fixed;
@@ -555,6 +584,12 @@ html.has-cursor select {
   left: 0;
   z-index: 300;
   pointer-events: none;
+}
+/* Touch screens never get the cursor, whatever the runtime decided. */
+@media (hover: none), (pointer: coarse) {
+  .cursor {
+    display: none;
+  }
 }
 .cursor-dot {
   width: 7px;

@@ -105,9 +105,9 @@ export default async function CaseStudy({ params }: Props) {
           <aside aria-label="Project details" className="col-span-4 md:col-span-4">
             <dl className="border-t border-rule text-small md:sticky md:top-24">
               {details.map((row) => (
-                <div key={row.k} className="grid grid-cols-[6.5rem_1fr] gap-4 border-b border-rule py-4">
+                <div key={row.k} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 border-b border-rule py-4">
                   <dt className="text-fg-muted">{row.k}</dt>
-                  <dd>{row.v}</dd>
+                  <dd className="min-w-0 [overflow-wrap:anywhere]">{row.v}</dd>
                 </div>
               ))}
             </dl>
@@ -165,7 +165,7 @@ export default async function CaseStudy({ params }: Props) {
           </div>
           <div className="col-span-4 md:col-span-7 md:col-start-6">
             <p className="sticker w-fit">Next project</p>
-            <ProjectCard project={next} sizes="(min-width: 768px) 55vw, 100vw" className="mt-5" />
+            <ProjectCard project={next} sizes="(min-width: 1312px) 720px, (min-width: 768px) 55vw, 100vw" className="mt-5" />
           </div>
         </nav>
       </article>

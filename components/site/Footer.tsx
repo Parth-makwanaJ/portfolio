@@ -58,32 +58,36 @@ export function Footer() {
           <BackToTop className={sticker} />
         </div>
 
-        {/* The name at exactly the container's width: the font size is a fraction of the container
-            inline size (cqi), measured once for this name in Bricolage 800 (width / font-size = 6.40). */}
-        <div className="mt-10 [container-type:inline-size] md:mt-14">
-          <p
-            aria-hidden="true"
-            className="footer-name -mb-[0.12em] overflow-hidden font-display font-extrabold whitespace-nowrap"
-          >
+        {/* The name at exactly the container's width: SVG text stretched to the viewBox (textLength),
+            so it fits at every width, with any font scaling, and before the display face loads.
+            The viewBox ratio is the name's natural width / font size in Bricolage 800 (6.4). */}
+        <svg
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 1000 118"
+          preserveAspectRatio="none"
+          className="footer-name mt-10 md:mt-14"
+        >
+          <text x="0" y="116" fontSize="156" textLength="1000" lengthAdjust="spacingAndGlyphs">
             {profile.name}
-          </p>
-        </div>
+          </text>
+        </svg>
       </div>
 
       <div className="border-t border-white/25">
-        <div className="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-5 text-small text-white/80">
-          <p>
+        <div className="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-small text-white/80">
+          <p className="py-2">
             © {year} {profile.name}
           </p>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-x-5 gap-y-2">
-              <li><Link href="/services" className="hover:text-white">Services</Link></li>
-              <li><Link href="/work" className="hover:text-white">Work</Link></li>
-              <li><Link href="/about" className="hover:text-white">About</Link></li>
-              <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
+              <li><Link href="/services" className="inline-flex min-h-11 items-center hover:text-white">Services</Link></li>
+              <li><Link href="/work" className="inline-flex min-h-11 items-center hover:text-white">Work</Link></li>
+              <li><Link href="/about" className="inline-flex min-h-11 items-center hover:text-white">About</Link></li>
+              <li><Link href="/contact" className="inline-flex min-h-11 items-center hover:text-white">Contact</Link></li>
             </ul>
           </nav>
-          <p>Laravel · Node.js · AI · AWS · Shopify</p>
+          <p>Backend · AI · AWS · Laravel · Node.js · Shopify</p>
         </div>
       </div>
     </footer>

@@ -46,7 +46,7 @@ export function Services() {
                 <p className="mt-2 max-w-[48ch] text-fg-muted">{s.short}</p>
                 <Link
                   href={`/services/${s.slug}`}
-                  className="group mt-auto inline-flex w-fit items-center gap-2 pt-5 text-small font-medium link-line"
+                  className="group mt-auto inline-flex min-h-11 w-fit items-center gap-2 pt-5 text-small font-medium link-line"
                 >
                   What is included
                   <span className="sr-only"> in {s.name}</span>

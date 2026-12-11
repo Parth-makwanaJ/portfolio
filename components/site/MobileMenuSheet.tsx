@@ -67,8 +67,8 @@ export default function MobileMenuSheet({
           </ol>
         </nav>
 
-        <div className="mt-auto space-y-5 p-(--gutter) pb-8">
-          <Link href="/contact" onClick={() => setOpen(false)} className="btn btn-primary h-14 w-full text-base">
+        <div className="mt-auto space-y-5 p-(--gutter) pb-[max(2rem,env(safe-area-inset-bottom))]">
+          <Link href="/contact" onClick={() => setOpen(false)} className="btn btn-primary min-h-14 w-full text-base">
             Start a project
           </Link>
           <a href={`mailto:${email}`} className="block text-center text-small text-fg-muted link-line">

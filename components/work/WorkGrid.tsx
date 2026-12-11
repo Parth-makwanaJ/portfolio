@@ -48,7 +48,7 @@ export function WorkGrid({ projects, categories }: { projects: Project[]; catego
               project={p}
               headingLevel="h2"
               preload={i === 0}
-              sizes="(min-width: 768px) 45vw, 100vw"
+              sizes="(min-width: 1312px) 600px, (min-width: 768px) 45vw, 100vw"
             />
           </li>
         ))}

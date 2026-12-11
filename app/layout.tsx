@@ -21,6 +21,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#ffffff",
   colorScheme: "light",
+  viewportFit: "cover", // the gutters and the footer respect the phone's safe areas
 };
 
 export default function RootLayout({

@@ -47,7 +47,7 @@ export function MagneticButton({
       onPointerLeave={reset}
       onBlur={reset}
       className={cx(
-        "group btn btn-primary h-14 gap-3 px-7 text-base transition-transform duration-(--dur-base) ease-brand",
+        "group btn btn-primary min-h-14 gap-3 px-7 text-base transition-transform duration-(--dur-base) ease-brand",
         className,
       )}
     >

@@ -19,12 +19,12 @@ export function FinalCta() {
             <MagneticButton href="/contact" className="w-fit">
               Start a project
             </MagneticButton>
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-small md:justify-end">
-              <a href={`mailto:${contact.email}`} className="link-line">
+            <p className="flex flex-wrap items-center gap-x-4 text-small md:justify-end">
+              <a href={`mailto:${contact.email}`} className="inline-flex min-h-11 items-center link-line">
                 {contact.email}
               </a>
               {publicLinks.whatsapp && (
-                <a href={publicLinks.whatsapp} target="_blank" rel="noopener noreferrer" className="link-line">
+                <a href={publicLinks.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center link-line">
                   WhatsApp
                 </a>
               )}

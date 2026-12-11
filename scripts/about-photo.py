@@ -3,7 +3,7 @@ brand-colour card with a thick white sticker outline, a black card border, the 2
 shadow and rounded corners. Nothing about the face, body or skin is changed: cut-out and
 compositing only.
 Usage: python -I scripts/about-photo.py <Myself.png at 3968x4288> public/images/about
-Writes about-parth.webp and about-parth.avif (1200 x 1500). Needs Pillow (with AVIF) and numpy.
+Writes about-parth(.webp|.avif) at 1216 x 1516 and about-parth-608 at half size. Needs Pillow (with AVIF) and numpy.
 The cut-out is the same method as scripts/portrait.py."""
 import sys, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -68,4 +68,7 @@ canvas.alpha_composite(layer, (PAD, PAD))
 out = canvas
 out.save(f'{outdir}/about-parth.webp', quality=86, method=6)
 out.save(f'{outdir}/about-parth.avif', quality=62, speed=4)
-print('size', out.size)
+half = out.resize((out.width // 2, out.height // 2), Image.LANCZOS)   # for phones and 1x screens
+half.save(f'{outdir}/about-parth-608.webp', quality=86, method=6)
+half.save(f'{outdir}/about-parth-608.avif', quality=62, speed=4)
+print('size', out.size, 'and', half.size)

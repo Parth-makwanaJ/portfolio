@@ -19,7 +19,7 @@ export function Hero() {
       </p>
       <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <MagneticButton href="/contact">Start a project</MagneticButton>
-        <Link href="/work" className="btn btn-ghost h-14 px-7 text-base">
+        <Link href="/work" className="btn btn-ghost min-h-14 px-7 text-base">
           See the work
         </Link>
       </div>
@@ -29,7 +29,7 @@ export function Hero() {
         <p className="portrait-sticker sticker sticker-lime absolute top-[6%] right-[4%] rotate-6 text-base [--tilt:6deg] sm:right-[-2%] sm:text-[1.0625rem]">
           Hi, I&apos;m {profile.firstName}
         </p>
-        <p className="portrait-sticker sticker absolute bottom-[14%] left-[3%] -rotate-3 [--tilt:-3deg] [animation-delay:120ms] sm:left-[-6%]">
+        <p className="portrait-sticker sticker absolute bottom-[14%] left-[3%] h-auto max-w-[94%] -rotate-3 text-center whitespace-normal [--tilt:-3deg] [animation-delay:120ms] sm:left-[-6%] sm:max-w-none sm:whitespace-nowrap">
           {profile.name}, <span className="text-fg-muted">if we&apos;re being formal</span>
         </p>
       </div>

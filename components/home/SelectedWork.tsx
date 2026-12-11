@@ -27,7 +27,7 @@ export function SelectedWork() {
       <ul data-rise className="container-page mt-12 grid gap-4 md:mt-16 md:grid-cols-2 md:gap-5">
         {featured.map((p, i) => (
           <li key={p.slug}>
-            <ProjectCard project={p} preload={i === 0} sizes="(min-width: 768px) 45vw, 100vw" />
+            <ProjectCard project={p} preload={i === 0} sizes="(min-width: 1312px) 600px, (min-width: 768px) 45vw, 100vw" />
           </li>
         ))}
       </ul>

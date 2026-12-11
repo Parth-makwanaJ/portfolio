@@ -36,7 +36,7 @@ export default function AboutPage() {
               <p key={p}>{p}</p>
             ))}
           </div>
-          <a href={profile.resume} download className="btn btn-ghost mt-10 h-14 px-7 text-base">
+          <a href={profile.resume} download className="btn btn-ghost mt-10 min-h-14 px-7 text-base">
             <Download className="size-4" aria-hidden="true" />
             Download resume (PDF)
           </a>
@@ -46,9 +46,15 @@ export default function AboutPage() {
             {/* Built by scripts/about-photo.py from the studio photo: a cut-out on a blue card in the
                 site's sticker style. A plain picture element: the image is local, not on the CDN. */}
             <picture>
-              <source type="image/avif" srcSet="/images/about/about-parth.avif" />
+              <source
+                type="image/avif"
+                srcSet="/images/about/about-parth-608.avif 608w, /images/about/about-parth.avif 1216w"
+                sizes="(min-width: 768px) 30vw, (min-width: 480px) 24rem, 100vw"
+              />
               <img
                 src="/images/about/about-parth.webp"
+                srcSet="/images/about/about-parth-608.webp 608w, /images/about/about-parth.webp 1216w"
+                sizes="(min-width: 768px) 30vw, (min-width: 480px) 24rem, 100vw"
                 alt="Parth Makwana as a sticker on a blue card: curly hair, a beard, clear glasses and a grey t-shirt"
                 width={1216}
                 height={1516}

@@ -21,6 +21,8 @@ import { SplitText } from "gsap/SplitText";
 import { setScroller } from "@/lib/motion/scroll";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
+// Phones resize the viewport as the address bar hides and shows: do not re-measure (and jump) for that.
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fine = () => window.matchMedia("(pointer: fine)").matches;
