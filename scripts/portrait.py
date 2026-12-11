@@ -250,7 +250,7 @@ json.dump(meta, open(os.path.join(outdir, "portrait.json"), "w"), separators=(",
 print("landmarks (map px):", meta["eyeR"], meta["eyeL"], meta["bridge"], "pd", meta["pd"])
 
 # ---------------------------------------------------------------- 8. the still: dots and glasses on white
-S = 1000
+S = 800
 sc = S / MW
 still = Image.new("RGB", (S, int(round(MH * sc))), (255, 255, 255))
 d = ImageDraw.Draw(still)
@@ -279,7 +279,7 @@ ld.arc((bx0 - 2 * mm, cy - lens_h / 2 - 1 * mm, bx1 + 2 * mm, cy - lens_h / 2 + 
 mx, my = (ex[0][0] + ex[1][0]) / 2, cy
 layer = layer.rotate(-meta["roll"], resample=Image.BICUBIC, center=(mx, my))
 still = Image.alpha_composite(still.convert("RGBA"), layer).convert("RGB")
-still.save(os.path.join(outdir, "portrait-still.webp"), quality=84, method=6)
+still.save(os.path.join(outdir, "portrait-still.webp"), quality=80, method=6)
 
 if debug:
     Image.fromarray(comp).save(os.path.join(debug, "crop.png"))

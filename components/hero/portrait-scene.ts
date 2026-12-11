@@ -1,46 +1,74 @@
 /**
- * The hero portrait as a point cloud, in plain three.js (loaded as its own chunk).
+ * The hero portrait: an engraving-style stipple of the photograph with real depth, wearing a pair
+ * of 3D glasses, in plain three.js (loaded as its own chunk).
  *
- * Source: public/portrait/portrait-data.png, a 400 x 375 map built from the photograph by
- * scripts/portrait.py (R = tone, 0 light to 1 dark; G = the glasses' edges; B = the silhouette
- * edge; A = the subject). One point per map pixel, kept with a probability that follows the
- * tone; the tone also sets each dot's grey, opacity and size, so the hair, beard and t-shirt
- * read as dark masses, the skin as mid greys and the eyes stay visible. The silhouette edge is
- * always drawn in ink, so the outline is crisp at any density; the glasses' edges are a few
- * small light-grey dots. Depth comes from the subject's silhouette: each row of the map is
- * treated as the cross-section of a rounded body, so the head and shoulders bulge towards the
- * camera and the figure turns as a solid when the group rotates.
+ * Data: public/portrait/portrait.bin and portrait.json, built offline by scripts/portrait.py.
+ * Each point has a position in the map (x, y at 1/16 px), a depth from a monocular depth model
+ * and a tone (0 light to 1 dark) that sets the dot's size and ink. The dots are already placed
+ * by a dither, so the density is the drawing: dense in the hair, beard and shadows, sparse on the
+ * lit skin, dissolving at the bottom of the bust. One Points draw call with a custom shader.
+ *
+ * Glasses: built here from the measurements on the real pair (52 mm lenses, 18 mm bridge, 145 mm
+ * temples, clear acetate, keyhole bridge, hinge rivets), scaled by the pupillary distance from the
+ * face landmarks and anchored on the nose bridge, turned to the head's pose. The frame is a
+ * transmissive physical material lit by a room environment, so it catches the light as the head
+ * turns; the lenses are thin, mostly clear, with a light blue tint (LENS_TINT; 0 turns it off).
+ * Phones get a cheaper standard material. The temples are drawn only to where they would meet
+ * the head (the dots do not write depth, so a full temple would show through the face).
  *
  * Intro (desktop): the dots start scattered over the whole viewport and converge onto the
- * portrait. For that the canvas is fixed over the page and the camera's view offset maps the
- * portrait's box to its place on screen, so when the intro ends the canvas moves back into the
- * box and the picture does not move by a pixel. Phones skip the intro (the scene starts on the
- * first touch) and reduced motion never mounts the scene at all (see Portrait.tsx).
+ * portrait, then the glasses grow out of the nose bridge. For that the canvas is fixed over the
+ * page and the camera's view offset maps the portrait's box to its place on screen, so when the
+ * intro ends the canvas moves back into the box and the picture does not move by a pixel.
+ * Phones skip the intro (the scene starts on the first touch) and reduced motion never mounts the
+ * scene at all (see Portrait.tsx).
  *
- * Then: the whole figure turns towards the pointer anywhere on the page, dots under the pointer
- * move away and settle back, and everything breathes a little while idle. One draw call. The
- * loop runs only while the portrait is on screen.
+ * Then: the whole bust turns gently towards the pointer anywhere on the page (±12° yaw, ±6°
+ * pitch, damped) and breathes a little while idle. The loop runs only while the portrait is on
+ * screen.
  */
 
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-const MAP = "/portrait/portrait-data.png";
-const INK = "#141414";
-const LIGHT = "#b0b0aa";
-const CAMERA_Z = 2.4;
-const FOV = 28;
-const INTRO_MS = 1600;
+const DATA = "/portrait/portrait.bin";
+const META = "/portrait/portrait.json";
+
+/** Lens tint strength, 0 (clear) to 1 (solid brand blue). */
+const LENS_TINT = 0.3;
+const BRAND_BLUE = new THREE.Color("#1f3dff");
+
+const INK = new THREE.Vector3(0.07, 0.07, 0.07); // sRGB, written straight to the canvas
+const LIGHT = new THREE.Vector3(0.55, 0.55, 0.53);
+const DEPTH = 0.3; // relief depth in units (the bust is 1 unit tall)
+const CAMERA_Z = 2.6;
+const FOV = 26;
+const INTRO_MS = 1700;
+const YAW = (12 * Math.PI) / 180;
+const PITCH = (6 * Math.PI) / 180;
+
+type Meta = {
+  count: number;
+  width: number;
+  height: number;
+  scale: number;
+  eyeR: [number, number, number];
+  eyeL: [number, number, number];
+  bridge: [number, number, number];
+  chin: [number, number, number];
+  pd: number;
+  roll: number;
+  pose: [number, number, number];
+};
 
 const vertex = /* glsl */ `
   uniform float uAssemble;
   uniform float uTime;
-  uniform vec2 uPointer;
-  uniform float uPointerOn;
   uniform float uScale;
   uniform vec2 uScatterC;
   uniform vec2 uScatterS;
   attribute vec3 aRand;
-  attribute float aSize;
   attribute float aTone;
   varying float vTone;
   varying float vAlpha;
@@ -48,28 +76,21 @@ const vertex = /* glsl */ `
   float easeOut(float t) { return 1.0 - pow(1.0 - t, 3.0); }
 
   void main() {
-    // Each dot leaves a little after the others: the figure forms over about 1.6 s.
+    // each dot leaves a little after the others: the figure forms over about 1.7 s
     float delay = aRand.z * 0.3;
     float e = easeOut(clamp((uAssemble - delay) / 0.7, 0.0, 1.0));
     vec3 scatter = vec3(uScatterC + (aRand.xy - 0.5) * uScatterS, (aRand.z - 0.5) * 1.2);
     vec3 p = mix(scatter, position, e);
 
     // idle breathing
-    p.z += sin(uTime * 0.9 + aRand.x * 6.2832) * 0.010 * e;
-    p.x += sin(uTime * 0.5 + aRand.y * 6.2832) * 0.004 * e;
-
-    // the pointer pushes nearby dots away and a little towards the camera
-    vec2 d = p.xy - uPointer;
-    float dist = length(d);
-    float push = smoothstep(0.17, 0.0, dist) * uPointerOn * e;
-    p.xy += (d / max(dist, 0.001)) * push * 0.085;
-    p.z += push * 0.09;
+    p.z += sin(uTime * 0.9 + aRand.x * 6.2832) * 0.006 * e;
+    p.x += sin(uTime * 0.5 + aRand.y * 6.2832) * 0.002 * e;
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = aSize * uScale * (2.4 / -mv.z) * (0.55 + 0.45 * e);
+    gl_PointSize = (1.5 + 2.1 * aTone) * uScale * (2.6 / -mv.z) * (0.55 + 0.45 * e);
     vTone = aTone;
-    vAlpha = (0.55 + 0.45 * aTone) * (0.25 + 0.75 * e);
+    vAlpha = (0.85 + 0.15 * aTone) * (0.25 + 0.75 * e);
   }
 `;
 
@@ -82,94 +103,217 @@ const fragment = /* glsl */ `
   void main() {
     vec2 c = gl_PointCoord - 0.5;
     float d = length(c);
-    float a = 1.0 - smoothstep(0.38, 0.5, d);
+    float a = 1.0 - smoothstep(0.36, 0.5, d);
     if (a < 0.02) discard;
-    gl_FragColor = vec4(mix(uLight, uInk, pow(vTone, 0.8)), a * vAlpha);
+    gl_FragColor = vec4(mix(uLight, uInk, 0.5 + 0.5 * vTone), a * vAlpha);
   }
 `;
 
 type Options = { phone: boolean; skipIntro: boolean; onLive: () => void };
 
-function loadMap(): Promise<ImageData> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
-      const c = document.createElement("canvas");
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      const ctx = c.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return reject(new Error("2d"));
-      ctx.drawImage(img, 0, 0);
-      resolve(ctx.getImageData(0, 0, c.width, c.height));
-    };
-    img.onerror = () => reject(new Error("portrait map"));
-    img.src = MAP;
-  });
+async function loadData(): Promise<{ meta: Meta; bin: DataView }> {
+  const [m, b] = await Promise.all([fetch(META), fetch(DATA)]);
+  if (!m.ok || !b.ok) throw new Error("portrait data");
+  const [meta, buf] = await Promise.all([m.json() as Promise<Meta>, b.arrayBuffer()]);
+  return { meta, bin: new DataView(buf) };
 }
 
-/** Samples the map into point attributes. Height is 1 unit; width follows the map's ratio. */
-function buildGeometry(map: ImageData, density: number) {
-  const { width: W, height: H, data } = map;
-  const ratio = W / H;
-  // per-row silhouette for the depth
-  const rowL = new Int16Array(H).fill(-1);
-  const rowR = new Int16Array(H).fill(-1);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      if (data[(y * W + x) * 4 + 3] > 128) {
-        if (rowL[y] < 0) rowL[y] = x;
-        rowR[y] = x;
-      }
-    }
-  }
-  // a deterministic generator so every visit draws the same portrait
+/** The points as attributes. Height is 1 unit, x centred, z the relief around 0. */
+function buildPoints(meta: Meta, bin: DataView) {
+  const n = Math.floor(bin.byteLength / 6);
+  const { width: W, height: H, scale } = meta;
+  const pos = new Float32Array(n * 3);
+  const tone = new Float32Array(n);
+  const rand = new Float32Array(n * 3);
+  // a deterministic generator so every visit draws the same intro
   let seed = 1234567;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-
-  const pos: number[] = [];
-  const rand: number[] = [];
-  const size: number[] = [];
-  const tone: number[] = [];
-  for (let y = 0; y < H; y++) {
-    if (rowL[y] < 0) continue;
-    const cx = (rowL[y] + rowR[y]) / 2;
-    const rx = Math.max(1, (rowR[y] - rowL[y]) / 2);
-    const depthR = Math.min(rx / H, 0.21);
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      if (data[i + 3] <= 128) continue;
-      const edge = data[i + 2] > 128; // silhouette: always drawn, in ink
-      const frame = data[i + 1] > 128; // the glasses' edges: small, light, most of them
-      const t = edge ? 1 : frame ? 0.3 : data[i] / 255;
-      const keep = edge ? 1 : frame ? 0.7 : density * (0.15 + 0.85 * t);
-      if (rnd() > keep) continue;
-      const nx = (x + rnd() - 0.5 - W / 2) / H; // units: height = 1
-      const ny = 0.5 - (y + rnd() - 0.5) / H;
-      const dx = (x - cx) / rx;
-      const bulge = Math.sqrt(Math.max(0, 1 - dx * dx));
-      const nz = bulge * depthR * 1.3 + (rnd() - 0.5) * 0.02;
-      pos.push(nx, ny, nz);
-      rand.push(rnd(), rnd(), rnd());
-      size.push(edge ? 2.4 : frame ? 1.6 : 1.6 + 2.0 * t);
-      tone.push(t);
-    }
+  for (let i = 0; i < n; i++) {
+    const o = i * 6;
+    const x = bin.getUint16(o, true) / scale;
+    const y = bin.getUint16(o + 2, true) / scale;
+    const z = bin.getUint8(o + 4) / 255;
+    pos[i * 3] = (x - W / 2) / H;
+    pos[i * 3 + 1] = 0.5 - y / H;
+    pos[i * 3 + 2] = (z - 0.5) * DEPTH;
+    tone[i] = bin.getUint8(o + 5) / 255;
+    rand[i * 3] = rnd();
+    rand[i * 3 + 1] = rnd();
+    rand[i * 3 + 2] = rnd();
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("aRand", new THREE.Float32BufferAttribute(rand, 3));
-  g.setAttribute("aSize", new THREE.Float32BufferAttribute(size, 1));
-  g.setAttribute("aTone", new THREE.Float32BufferAttribute(tone, 1));
-  return { geometry: g, ratio, count: size.length };
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("aTone", new THREE.BufferAttribute(tone, 1));
+  g.setAttribute("aRand", new THREE.BufferAttribute(rand, 3));
+  return { geometry: g, count: n };
+}
+
+/** A map point (px, px, depth 0..1) in scene units. */
+function toUnits(meta: Meta, p: [number, number, number]) {
+  return new THREE.Vector3((p[0] - meta.width / 2) / meta.height, 0.5 - p[1] / meta.height, (p[2] - 0.5) * DEPTH);
+}
+
+/** A closed shape through the corners, each rounded with radius r. */
+function roundedPolygon(corners: [number, number][], r: number) {
+  const s = new THREE.Shape();
+  const n = corners.length;
+  for (let i = 0; i < n; i++) {
+    const [px, py] = corners[(i + n - 1) % n];
+    const [cx, cy] = corners[i];
+    const [nx, ny] = corners[(i + 1) % n];
+    const a = new THREE.Vector2(px - cx, py - cy).normalize().multiplyScalar(r);
+    const b = new THREE.Vector2(nx - cx, ny - cy).normalize().multiplyScalar(r);
+    if (i === 0) s.moveTo(cx + a.x, cy + a.y);
+    else s.lineTo(cx + a.x, cy + a.y);
+    s.quadraticCurveTo(cx, cy, cx + b.x, cy + b.y);
+  }
+  s.closePath();
+  return s;
+}
+
+/**
+ * The glasses, in millimetres times `mm` (units per mm), centred on the bridge, facing +z.
+ * Returns the meshes and the materials to dispose.
+ */
+function buildGlasses(mm: number, phone: boolean, env: THREE.Texture) {
+  const LENS_W = 52;
+  const LENS_H = 44;
+  const BRIDGE = 18;
+  const TEMPLE = 36; // the first stretch of the 145 mm temples; the rest would run inside the head
+  const RIM = 2.2;
+  const THICK = 3.2;
+  const R = 11;
+  const half = LENS_W / 2 + BRIDGE / 2; // lens centre from the middle
+
+  // soft rounded square, a little wider at the top
+  const lensShape = (cx: number, grow: number) =>
+    roundedPolygon(
+      [
+        [cx - LENS_W / 2 - grow, LENS_H / 2 + grow],
+        [cx + LENS_W / 2 + grow, LENS_H / 2 + grow],
+        [cx + LENS_W / 2 - 1.5 + grow, -LENS_H / 2 - grow],
+        [cx - LENS_W / 2 + 1.5 - grow, -LENS_H / 2 - grow],
+      ],
+      R + grow,
+    );
+
+  const extrude: THREE.ExtrudeGeometryOptions = {
+    depth: THICK,
+    bevelEnabled: true,
+    bevelThickness: 0.5,
+    bevelSize: 0.5,
+    bevelSegments: 2,
+    curveSegments: 12,
+  };
+  const parts: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    const rim = lensShape(side * half, RIM);
+    rim.holes.push(lensShape(side * half, 0));
+    parts.push(new THREE.ExtrudeGeometry(rim, extrude));
+  }
+  // keyhole bridge: an arch between the lenses, open at the bottom
+  const yb = LENS_H / 2 - 8;
+  const r1 = BRIDGE / 2 + RIM + 0.6;
+  const r2 = BRIDGE / 2 - 1.4;
+  const key = new THREE.Shape();
+  key.moveTo(r1, yb - 3);
+  key.lineTo(r1, yb);
+  key.absarc(0, yb, r1, 0, Math.PI, false);
+  key.lineTo(-r1, yb - 3);
+  key.lineTo(-r2, yb - 3);
+  key.lineTo(-r2, yb);
+  key.absarc(0, yb, r2, Math.PI, 0, true);
+  key.lineTo(r2, yb - 3);
+  key.closePath();
+  parts.push(new THREE.ExtrudeGeometry(key, extrude));
+  // temples: back from the hinges, flaring out a little
+  const hingeX = half + LENS_W / 2 + RIM;
+  const hingeY = LENS_H / 2 - 7;
+  for (const side of [-1, 1]) {
+    const t = new THREE.BoxGeometry(2.6, 5, TEMPLE).toNonIndexed();
+    t.translate(0, 0, -TEMPLE / 2);
+    t.rotateY(side * 0.07);
+    t.translate(side * (hingeX + 1.3), hingeY, THICK / 2);
+    parts.push(t);
+  }
+  const frameGeo = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  frameGeo.scale(mm, mm, mm);
+
+  // hinge rivets, a pair on each side
+  const rivetParts: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    for (const dy of [-1.6, 1.6]) {
+      const c = new THREE.CylinderGeometry(0.9, 0.9, 0.7, 10).toNonIndexed();
+      c.rotateX(Math.PI / 2);
+      c.translate(side * (hingeX - 2.2), hingeY + dy, THICK + 0.6);
+      rivetParts.push(c);
+    }
+  }
+  const rivetGeo = mergeGeometries(rivetParts, false);
+  rivetParts.forEach((p) => p.dispose());
+  rivetGeo.scale(mm, mm, mm);
+
+  // lenses: flat, inside the rims
+  const lensGeo = mergeGeometries([new THREE.ShapeGeometry(lensShape(-half, 0), 12), new THREE.ShapeGeometry(lensShape(half, 0), 12)], false);
+  lensGeo.translate(0, 0, THICK * 0.45);
+  lensGeo.scale(mm, mm, mm);
+
+  const frameMat = phone
+    ? new THREE.MeshStandardMaterial({ color: "#c9c9c2", roughness: 0.35, metalness: 0, transparent: true, opacity: 0.85, envMap: env, envMapIntensity: 0.6 })
+    : new THREE.MeshPhysicalMaterial({
+        color: "#c6c6be",
+        transmission: 0.38,
+        thickness: 2.6 * mm,
+        roughness: 0.4,
+        ior: 1.49,
+        attenuationColor: new THREE.Color("#b9b9b1"),
+        attenuationDistance: 10 * mm,
+        envMap: env,
+        envMapIntensity: 0.75,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.3,
+      });
+  // a thin wash of the brand blue (its strength is LENS_TINT) with a glossy reflection
+  const lensMat = new THREE.MeshPhysicalMaterial({
+    color: BRAND_BLUE,
+    emissive: BRAND_BLUE,
+    emissiveIntensity: 0.4,
+    transparent: true,
+    opacity: 0.04 + 0.5 * LENS_TINT,
+    roughness: 0.08,
+    metalness: 0,
+    envMap: env,
+    envMapIntensity: phone ? 0.5 : 0.8,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.08,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const rivetMat = new THREE.MeshStandardMaterial({ color: "#9a9a94", roughness: 0.3, metalness: 0.9, envMap: env });
+
+  const frame = new THREE.Mesh(frameGeo, frameMat);
+  const rivets = new THREE.Mesh(rivetGeo, rivetMat);
+  const lenses = new THREE.Mesh(lensGeo, lensMat);
+  lenses.renderOrder = 3;
+  const g = new THREE.Group();
+  g.add(frame, rivets, lenses);
+  return {
+    group: g,
+    dispose: () => {
+      [frameGeo, rivetGeo, lensGeo].forEach((x) => x.dispose());
+      [frameMat, lensMat, rivetMat].forEach((x) => x.dispose());
+    },
+  };
 }
 
 export async function mountPortrait(container: HTMLElement, opts: Options): Promise<() => void> {
-  const map = await loadMap();
-  const { geometry } = buildGeometry(map, opts.phone ? 0.25 : 0.405);
+  const { meta, bin } = await loadData();
+  const { geometry, count } = buildPoints(meta, bin);
 
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.phone ? 1.5 : 2));
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0xffffff, 0);
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
 
@@ -179,16 +323,22 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   // world units visible across the box's height at z = 0
   const unitsAcrossBox = 2 * CAMERA_Z * Math.tan((FOV / 2) * (Math.PI / 180));
 
+  // lighting for the glasses: a room reflected in the acetate and the lenses, plus one key light
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  const key = new THREE.DirectionalLight(0xffffff, 1.6);
+  key.position.set(1, 1.4, 2.2);
+  scene.add(key, new THREE.HemisphereLight(0xffffff, 0xd8d8d0, 0.8));
+
   const uniforms = {
     uAssemble: { value: opts.skipIntro ? 1 : 0 },
     uTime: { value: 0 },
-    uPointer: { value: new THREE.Vector2(9, 9) },
-    uPointerOn: { value: 0 },
     uScale: { value: 1 },
     uScatterC: { value: new THREE.Vector2(0, 0) },
     uScatterS: { value: new THREE.Vector2(2.6, 1.8) },
-    uInk: { value: new THREE.Color(INK) },
-    uLight: { value: new THREE.Color(LIGHT) },
+    uInk: { value: INK },
+    uLight: { value: LIGHT },
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -198,9 +348,31 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     depthWrite: false,
   });
   const points = new THREE.Points(geometry, material);
+  points.renderOrder = 2;
+  points.frustumCulled = false;
   const group = new THREE.Group();
   group.add(points);
   scene.add(group);
+
+  // ---- the glasses on the face
+  const bridge = toUnits(meta, meta.bridge);
+  const eyeR = toUnits(meta, meta.eyeR);
+  const eyeL = toUnits(meta, meta.eyeL);
+  const [pitchDeg, yawDeg] = meta.pose;
+  const yaw = (yawDeg * Math.PI) / 180;
+  const pitch = (pitchDeg * Math.PI) / 180;
+  const roll = (-meta.roll * Math.PI) / 180; // the eye line, image y down -> scene y up
+  // the projected pupillary distance is the true 63 mm foreshortened by the yaw
+  const mm = eyeR.distanceTo(eyeL) / (63 * Math.cos(yaw));
+  const glasses = buildGlasses(mm, opts.phone, env);
+  const head = new THREE.Group();
+  head.position.copy(bridge);
+  head.rotation.set(pitch, yaw, roll, "YXZ");
+  // the lenses are centred on the eye line (the bridge landmark is a little above it) and the
+  // frame sits in front of the skin
+  glasses.group.position.set(0, (eyeR.y + eyeL.y) / 2 - bridge.y + 1.5 * mm, 9 * mm);
+  head.add(glasses.group);
+  group.add(head);
 
   // ---- two placements for the canvas: over the whole page during the intro, then in the box
   let intro = !opts.skipIntro;
@@ -235,7 +407,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
       camera.clearViewOffset();
     }
     camera.updateProjectionMatrix();
-    uniforms.uScale.value = (bw / 520) * renderer.getPixelRatio();
+    uniforms.uScale.value = (bh / 640) * renderer.getPixelRatio();
   };
   if (intro) placeOverPage();
   else placeInBox();
@@ -256,33 +428,17 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     resize();
   };
 
-  // ---- pointer: the figure turns towards it anywhere on the page; dots move only under it
+  // ---- pointer: the bust turns towards it anywhere on the page
   const target = { x: 0, y: 0 };
   const fine = window.matchMedia("(pointer: fine)").matches;
-  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-  const ray = new THREE.Raycaster();
-  const hit = new THREE.Vector3();
-  const ndc = new THREE.Vector2();
-  let pointerOn = 0;
   const onMove = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
     target.x = (e.clientX / window.innerWidth) * 2 - 1;
     target.y = -((e.clientY / window.innerHeight) * 2 - 1);
-    if (intro) return;
-    const r = container.getBoundingClientRect();
-    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    pointerOn = inside ? 1 : 0;
-    if (inside) {
-      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
-      ray.setFromCamera(ndc, camera);
-      if (ray.ray.intersectPlane(plane, hit)) {
-        group.worldToLocal(hit);
-        uniforms.uPointer.value.set(hit.x, hit.y);
-      }
-    }
   };
   const onLeave = () => {
-    pointerOn = 0;
+    target.x = 0;
+    target.y = 0;
   };
   if (fine) {
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -296,6 +452,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   let live = false;
   let visible = true;
   const start = performance.now();
+  const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
   const frame = () => {
     timer.update();
     const t = timer.getElapsed();
@@ -306,14 +463,17 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
       uniforms.uAssemble.value = Math.min(1, (performance.now() - start) / INTRO_MS);
     }
     const settled = uniforms.uAssemble.value;
+    // the glasses grow out of the nose bridge as the last dots land
+    const gs = easeOut((settled - 0.72) / 0.28);
+    glasses.group.visible = gs > 0.01;
+    glasses.group.scale.setScalar(Math.max(gs, 0.001));
     if (fine) {
-      group.rotation.y += (target.x * 0.32 * settled - group.rotation.y) * 0.06;
-      group.rotation.x += (-target.y * 0.16 * settled - group.rotation.x) * 0.06;
+      group.rotation.y += (target.x * YAW * settled - group.rotation.y) * 0.05;
+      group.rotation.x += (-target.y * PITCH * settled - group.rotation.x) * 0.05;
     } else {
-      group.rotation.y = Math.sin(t * 0.45) * 0.14;
-      group.rotation.x = Math.sin(t * 0.3) * 0.04;
+      group.rotation.y = Math.sin(t * 0.4) * YAW * 0.6;
+      group.rotation.x = Math.sin(t * 0.27) * PITCH * 0.5;
     }
-    uniforms.uPointerOn.value += (pointerOn - uniforms.uPointerOn.value) * 0.12;
     renderer.render(scene, camera);
     if (!live) {
       live = true;
@@ -341,6 +501,9 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   document.addEventListener("visibilitychange", onVisibility);
   run();
 
+  // for checks in a browser: draw calls and point count
+  Object.assign(window, { __portrait: { renderer, count } });
+
   return () => {
     stop();
     io.disconnect();
@@ -354,6 +517,8 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     }
     geometry.dispose();
     material.dispose();
+    glasses.dispose();
+    env.dispose();
     renderer.dispose();
     canvas.remove();
   };

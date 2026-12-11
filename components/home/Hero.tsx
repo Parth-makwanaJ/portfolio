@@ -4,8 +4,8 @@ import { Portrait } from "@/components/hero/Portrait";
 import { profile } from "@/content/site";
 
 /**
- * Hero: the headline, one line of intro, two buttons, then the portrait drawn in dots (a WebGL
- * point cloud with depth; a still of the same render until it starts). Server-rendered: the
+ * Hero: the headline, one line of intro, two buttons, then the portrait: a head-and-shoulders
+ * bust as an engraving in dots with 3D glasses (WebGL; a still of the same render until it starts). Server-rendered: the
  * headline is the LCP element and paints immediately; nothing here waits for the 3D.
  */
 export function Hero() {
@@ -24,12 +24,12 @@ export function Hero() {
         </Link>
       </div>
 
-      <div className="relative mx-auto mt-10 w-[min(100%,32rem)] md:mt-12">
+      <div className="relative mx-auto mt-10 w-[min(100%,20rem)] md:mt-10 md:w-[22rem]">
         <Portrait />
-        <p className="portrait-sticker sticker sticker-lime absolute top-[6%] right-[4%] rotate-6 text-base [--tilt:6deg] sm:right-[-2%] sm:text-[1.0625rem]">
+        <p className="portrait-sticker sticker sticker-lime absolute top-[9%] right-[-2%] rotate-6 text-base [--tilt:6deg] sm:right-[-2%] sm:text-[1.0625rem]">
           Hi, I&apos;m {profile.firstName}
         </p>
-        <p className="portrait-sticker sticker absolute bottom-[14%] left-[3%] h-auto max-w-[94%] -rotate-3 text-center whitespace-normal [--tilt:-3deg] [animation-delay:120ms] sm:left-[-6%] sm:max-w-none sm:whitespace-nowrap">
+        <p className="portrait-sticker sticker absolute bottom-[10%] left-[3%] h-auto max-w-[94%] -rotate-3 text-center whitespace-normal [--tilt:-3deg] [animation-delay:120ms] sm:left-[-6%] sm:max-w-none sm:whitespace-nowrap">
           {profile.name}, <span className="text-fg-muted">if we&apos;re being formal</span>
         </p>
       </div>
