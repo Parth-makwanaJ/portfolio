@@ -1,11 +1,10 @@
 import { pageMetadata } from "@/lib/seo";
-import Image from "next/image";
 import { Download } from "lucide-react";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { SectionHeader } from "@/components/SectionHeader";
 import { FinalCta } from "@/components/home/FinalCta";
 import { JsonLd } from "@/components/site/JsonLd";
-import { awards, education, experience, profile, stats } from "@/content/site";
+import { awards, education, experience, profile, stats, techStack } from "@/content/site";
 import { personSchema } from "@/lib/schema";
 
 export const metadata = pageMetadata({
@@ -43,16 +42,23 @@ export default function AboutPage() {
           </a>
         </div>
         <div className="col-span-4 md:col-span-4 md:col-start-9">
-          <div className="overflow-hidden rounded-[var(--radius-card)] bg-surface">
-            <Image
-              src={profile.photo.src}
-              alt={profile.photo.alt}
-              width={profile.photo.width}
-              height={profile.photo.height}
-              sizes="(min-width: 768px) 30vw, 100vw"
-              preload
-              className="h-auto w-full"
-            />
+          <div className="relative mx-auto w-[min(100%,24rem)] md:w-full">
+            {/* Built by scripts/about-photo.py from the studio photo: a cut-out on a blue card in the
+                site's sticker style. A plain picture element: the image is local, not on the CDN. */}
+            <picture>
+              <source type="image/avif" srcSet="/images/about/about-parth.avif" />
+              <img
+                src="/images/about/about-parth.webp"
+                alt="Parth Makwana as a sticker on a blue card: curly hair, a beard, clear glasses and a grey t-shirt"
+                width={1216}
+                height={1516}
+                fetchPriority="high"
+                className="h-auto w-full"
+              />
+            </picture>
+            <p className="portrait-sticker sticker sticker-lime absolute top-[4%] right-[-3%] rotate-6 text-base [--tilt:6deg]">
+              Hi, I&apos;m {profile.firstName}
+            </p>
           </div>
         </div>
       </header>
@@ -112,6 +118,24 @@ export default function AboutPage() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section aria-labelledby="skills-title">
+          <SectionHeader label="Skills" id="skills-title" title="Tools I work with" />
+          <dl className="container-page mt-12 space-y-5">
+            {techStack.map(({ group, items }) => (
+              <div key={group} className="grid gap-2 border-t border-rule pt-5 sm:grid-cols-[10rem_1fr] sm:gap-4">
+                <dt className="pt-1 text-small text-fg-muted">{group}</dt>
+                <dd className="flex flex-wrap gap-2">
+                  {items.map((i) => (
+                    <span key={i.name} className="inline-flex h-8 items-center rounded-full bg-bg px-3 text-small font-medium shadow-[inset_0_0_0_1px_var(--rule-strong)]">
+                      {i.name}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         <section aria-labelledby="education-title">

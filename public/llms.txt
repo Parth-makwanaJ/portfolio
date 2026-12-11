@@ -22,6 +22,15 @@ Location: Ahmedabad, Gujarat, India
 - [Keyword Generator](https://parthdev.co.in/work/keyword-generator): SEO tool that extracts keywords from any content with a Hugging Face language model (Python).
 - [All projects](https://parthdev.co.in/work): 17 projects across backends, AI, SaaS platforms and Shopify stores.
 
+## Skills
+
+- Languages: PHP, JavaScript, TypeScript, Python, Go
+- Frameworks: Laravel, Node.js, Next.js, CodeIgniter, React
+- Databases: MySQL, SQL Server, Supabase, MongoDB
+- Infra and tools: AWS, Grafana (monitoring), Redis, Firebase, DigitalOcean, Vercel, PM2
+- Platforms: Shopify, Framer
+- AI: LLM integration, prompt engineering, Hugging Face, Python ML
+
 ## Experience
 
 - Sandesh Digital, Backend Developer, 2025 to present.

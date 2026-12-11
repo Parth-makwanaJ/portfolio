@@ -754,6 +754,7 @@ export const techStack: TechGroup[] = [
       { name: "JavaScript", icon: "javascript" },
       { name: "TypeScript", icon: "typescript" },
       { name: "Python", icon: "python" },
+      { name: "Go", icon: "go" },
     ],
   },
   {

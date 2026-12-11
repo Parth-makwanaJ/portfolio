@@ -482,16 +482,56 @@ html {
 }
 
 /* Work: sticker cloud. Each name is placed by --x/--y (percent) and tilted by --r. */
+/* Sticker cloud (components/home/StickerCloud.tsx). Without JS, and under 640px, the stickers
+   flow in wrapped rows with the button below them; with JS from 640px up, the field gets
+   data-scatter and each sticker its own --x / --y (its centre, in px) from the layout. */
+.cloud-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem 0.75rem;
+  padding: 1.5rem 1.25rem 0;
+}
 .cloud-item {
-  left: var(--x);
-  top: var(--y);
-  transform: translate(-50%, -50%) rotate(var(--r));
+  transform: rotate(var(--r));
   transition: transform var(--dur-base) var(--ease-spring);
 }
 .cloud-item:hover,
-.cloud-item:focus-visible {
-  transform: translate(-50%, -50%) rotate(0deg) scale(1.08);
+.cloud-item:focus-within {
+  transform: rotate(0deg) scale(1.08);
   z-index: 2;
+}
+.cloud-action {
+  position: relative;
+  margin: 1.5rem auto 1.5rem;
+  display: flex;
+  width: fit-content;
+}
+.cloud-action:hover {
+  transform: translateY(-2px);
+}
+[data-scatter] .cloud-list {
+  display: block;
+  padding: 0;
+}
+[data-scatter] .cloud-item {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%) rotate(var(--r));
+}
+[data-scatter] .cloud-item:hover,
+[data-scatter] .cloud-item:focus-within {
+  transform: translate(-50%, -50%) rotate(0deg) scale(1.08);
+}
+[data-scatter] .cloud-action {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+}
+[data-scatter] .cloud-action:hover {
+  transform: translate(-50%, calc(-50% - 2px));
 }
 
 /* ==========================================================================
