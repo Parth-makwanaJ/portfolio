@@ -1,82 +1,587 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #000000;
-  --accent-cyan: #000000;
-  --accent-purple: #444444;
+/* ==========================================================================
+   Fonts: self-hosted, subset to the characters the site uses (printable ASCII and a
+   few typographic marks; anything else falls back), woff2 only, display swap.
+   Bricolage Grotesque is a variable instance cut to weights 600-800 at the display
+   optical size; Geist is cut to the weights in use (400 to 500). The headline face is
+   preloaded in app/layout.tsx. Each face has a fallback with matched metrics.
+   Licences: assets/fonts/OFL-*.txt
+   ========================================================================== */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url(/fonts/bricolage-subset.woff2) format("woff2");
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192;
+}
+@font-face {
+  font-family: "Bricolage Fallback";
+  src: local("Arial Black"), local("Arial");
+  ascent-override: 92%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+  size-adjust: 103%;
+}
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url(/fonts/geist-subset.woff2) format("woff2");
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192;
+}
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial");
+  ascent-override: 95.94%;
+  descent-override: 28.16%;
+  line-gap-override: 0%;
+  size-adjust: 104.76%;
 }
 
-.dark {
-  --background: #000000;
-  --foreground: #ffffff;
-  --accent-cyan: #ffffff;
-  --accent-purple: #888888;
+/* ==========================================================================
+   Design tokens (v3, December 2026)
+   Direction: light, bold, playful and precise. A white page, near-black ink, a heavy
+   grotesque for headlines, and "sticker" chrome: pills and cards with a hard black
+   outline and a 2px offset shadow. Three accents with one job each: blue for the
+   action and the glasses, lime for "done / good", pink for "attention".
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* colour */
+  --bg: #ffffff;
+  --surface: #f4f4f1; /* card fill */
+  --surface-2: #e9e9e5; /* a second step, for insets */
+  --fg: #141414; /* 17.4:1 on bg */
+  --fg-muted: #6e6e69; /* 5.1:1 on bg, 4.6:1 on surface */
+  --rule: #e2e2dd;
+  --rule-strong: #cfcfc9;
+  --line: #141414; /* sticker outline */
+  --blue: #1f3dff; /* 6.1:1 with white text */
+  --on-blue: #ffffff;
+  --lime: #aadf37;
+  --on-lime: #141414;
+  --pink: #ef2583;
+  --on-pink: #ffffff;
+  /* the primary action and focus colour */
+  --signal: var(--blue);
+  --on-signal: var(--on-blue);
+
+  /* layout */
+  --gutter: clamp(1rem, 0.4rem + 2.8vw, 3rem);
+  --grid-gap: clamp(1rem, 0.6rem + 1.2vw, 1.5rem);
+  --section-space: clamp(5.5rem, 3rem + 8vw, 11rem);
+  --container: 84rem;
+
+  --radius: 24px;
+  --radius-card: 24px;
+  --radius-inner: 14px;
+
+  /* motion */
+  --ease-out-brand: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-brand: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 100ms; /* hover, focus */
+  --dur-base: 200ms; /* UI state */
+  --dur-slow: 300ms; /* page transition */
+
+  /* shadcn semantic mapping */
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --card: var(--surface);
+  --card-foreground: var(--fg);
+  --popover: var(--bg);
+  --popover-foreground: var(--fg);
+  --primary: var(--fg);
+  --primary-foreground: var(--bg);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--fg);
+  --muted: var(--surface);
+  --muted-foreground: var(--fg-muted);
+  --accent: var(--surface);
+  --accent-foreground: var(--fg);
+  --destructive: #d4232b;
+  --border: var(--rule);
+  --input: var(--rule-strong);
+  --ring: var(--blue);
 }
 
 @theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-line: var(--line);
+  --color-blue: var(--blue);
+  --color-on-blue: var(--on-blue);
+  --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
+  --color-pink: var(--pink);
+  --color-on-pink: var(--on-pink);
+  --color-signal: var(--signal);
+  --color-on-signal: var(--on-signal);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-accent-cyan: var(--accent-cyan);
-  --color-accent-purple: var(--accent-purple);
-  --font-sans: var(--font-inter);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* fonts: a heavy grotesque with character for display, a clean grotesque for text */
+  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Bricolage Fallback", "Arial Black", sans-serif;
+  --font-heading: var(--font-display);
+
+  /* type scale (fluid). Display at 800; text at 400 and 500. */
+  --text-display: clamp(2.625rem, 1.3rem + 5.2vw, 5.25rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.035em;
+  --text-mega: clamp(3.5rem, -1rem + 17vw, 13.5rem);
+  --text-mega--line-height: 0.86;
+  --text-mega--letter-spacing: -0.045em;
+  --text-h1: clamp(2.5rem, 1.3rem + 4.2vw, 4.75rem);
+  --text-h1--line-height: 1;
+  --text-h1--letter-spacing: -0.03em;
+  --text-h2: clamp(2.125rem, 1.2rem + 3.2vw, 4rem);
+  --text-h2--line-height: 1;
+  --text-h2--letter-spacing: -0.03em;
+  --text-h3: clamp(1.375rem, 1.15rem + 0.8vw, 1.875rem);
+  --text-h3--line-height: 1.1;
+  --text-h3--letter-spacing: -0.02em;
+  --text-statement: clamp(1.625rem, 0.9rem + 2.6vw, 3.25rem);
+  --text-statement--line-height: 1.18;
+  --text-statement--letter-spacing: -0.025em;
+  --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --text-lead--line-height: 1.5;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.3;
+  --text-label--letter-spacing: 0;
+
+  --radius-sm: 10px;
+  --radius-md: var(--radius-inner);
+  --radius-lg: var(--radius-card);
+  --radius-xl: 32px;
+
+  --ease-brand: var(--ease-out-brand);
+  --ease-brand-in: var(--ease-in-brand);
+  --ease-spring: var(--ease-spring);
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), sans-serif;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    background-color: var(--bg);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg text-fg font-sans text-body antialiased;
+    min-height: 100dvh;
+    overflow-x: clip;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--blue);
+    color: var(--on-blue);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+  }
+}
+
+/* ==========================================================================
+   Layout primitives
+   ========================================================================== */
+
+@utility container-page {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* 4 columns on phones, 12 from 768px (layout only; never drawn) */
+@utility grid-12 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+
+  @media (width >= 48rem) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+/* Small label: sentence case, medium weight. */
+@utility label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 500;
+}
+
+@utility section-space {
+  padding-block: var(--section-space);
+}
+
+/* Muted second phrase in a headline. */
+@utility dim {
+  color: var(--fg-muted);
+}
+
+/* ==========================================================================
+   Sticker chrome: hard outline, 2px offset shadow. Pills, cards, chips.
+   ========================================================================== */
+
+@utility sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--line),
+    2px 2px 0 0 var(--line);
+  padding: 0.375rem 0.875rem;
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+@utility sticker-lime {
+  background: var(--lime);
+  color: var(--on-lime);
+}
+@utility sticker-blue {
+  background: var(--blue);
+  color: var(--on-blue);
+}
+@utility sticker-pink {
+  background: var(--pink);
+  color: var(--on-pink);
+}
+@utility sticker-ink {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* A word highlighted inside a sentence, like a sticker stuck on the line. */
+@utility pill-word {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0 0.42em;
+  margin-inline: 0.04em;
+  line-height: 1.12;
+  box-shadow:
+    inset 0 0 0 0.06em var(--line),
+    0.07em 0.07em 0 0 var(--line);
+  transform: rotate(var(--tilt, -1.5deg));
+  vertical-align: baseline;
+}
+
+/* Card: rounded, flat fill, a quiet outline. Hover lifts it by one shadow step. */
+@utility card {
+  position: relative;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+@utility card-outline {
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--line),
+    3px 3px 0 0 var(--line);
+}
+/* Dotted drafting-paper field for interface fragments. */
+@utility dots-field {
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--rule-strong) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+}
+
+/* Buttons: pills. Primary is black; blue is for the one key action. */
+@utility btn {
+  display: inline-flex;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  border-radius: 999px;
+  padding-inline: 1.375rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-out-brand),
+    color var(--dur-fast) var(--ease-out-brand),
+    box-shadow var(--dur-fast) var(--ease-out-brand),
+    transform var(--dur-fast) var(--ease-out-brand);
+  &:active {
+    transform: translateY(1px);
+  }
+}
+@utility btn-primary {
+  background: var(--fg);
+  color: var(--bg);
+  &:hover {
+    background: #2a2a2a;
+  }
+}
+@utility btn-blue {
+  background: var(--blue);
+  color: var(--on-blue);
+  &:hover {
+    background: #1733d9;
+  }
+}
+@utility btn-ghost {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--fg);
+  &:hover {
+    box-shadow:
+      inset 0 0 0 1.5px var(--line),
+      2px 2px 0 0 var(--line);
+  }
+}
+
+/* Text links: underline that turns blue on hover. */
+@utility link-line {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--rule-strong);
+  transition: text-decoration-color var(--dur-fast) var(--ease-out-brand);
+  &:hover {
+    text-decoration-color: var(--blue);
+  }
+}
+
+/* ==========================================================================
+   Smooth scrolling (Lenis, desktop only; loaded with the motion runtime)
+   ========================================================================== */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
 }
 
-/* Custom utility classes */
-.glass {
-  background: transparent;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1.5px solid rgba(0, 0, 0, 0.1);
+/* ==========================================================================
+   Hero portrait: the still (a stipple render) sits under the WebGL canvas and fades
+   out once the first live frame is drawn. The canvas is sized by its container.
+   ========================================================================== */
+
+.portrait-still {
+  transition: opacity 500ms var(--ease-out-brand);
+}
+.portrait[data-live] .portrait-still {
+  opacity: 0;
+}
+.portrait canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.portrait-sticker {
+  animation: sticker-in 600ms var(--ease-spring) both;
+}
+@keyframes sticker-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) rotate(var(--tilt, -4deg)) scale(0.8);
+  }
 }
 
-.dark .glass {
-  border: 1px solid rgba(255, 255, 255, 0.1);
+/* Entrances (data-rise, run by the motion runtime): nothing is hidden until JS takes over. */
+.rl-mask {
+  padding-block: 0.08em 0.14em;
+  margin-block: -0.08em -0.14em;
 }
 
-.text-gradient {
-  background-image: linear-gradient(180deg, #ffffff 0%, #888888 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  color: transparent;
+/* Process: the line draws itself (scrubbed by the motion runtime). Full without JS. */
+.process-line {
+  transform-origin: left top;
+}
+.process-marker {
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    background-color var(--dur-base) var(--ease-out-brand),
+    box-shadow var(--dur-base) var(--ease-out-brand);
 }
 
-.mesh-bg {
+/* Work: sticker cloud. Each name is placed by --x/--y (percent) and tilted by --r. */
+.cloud-item {
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%) rotate(var(--r));
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+.cloud-item:hover,
+.cloud-item:focus-visible {
+  transform: translate(-50%, -50%) rotate(0deg) scale(1.08);
+  z-index: 2;
+}
+
+/* ==========================================================================
+   Custom cursor (desktop, pointer: fine, no reduced motion; added by the runtime)
+   ========================================================================== */
+
+html.has-cursor,
+html.has-cursor a,
+html.has-cursor button,
+html.has-cursor [role="button"] {
+  cursor: none;
+}
+html.has-cursor input,
+html.has-cursor textarea,
+html.has-cursor select {
+  cursor: auto;
+}
+.cursor {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: -1;
+  z-index: 300;
+  pointer-events: none;
+}
+.cursor-dot {
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 999px;
+  background: var(--fg);
+  transition: opacity var(--dur-fast) var(--ease-out-brand);
+}
+.cursor-ring {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+}
+.cursor-ring > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: transparent;
+  transform: scale(0.32);
+  transition:
+    transform var(--dur-base) var(--ease-out-brand),
+    background-color var(--dur-base) var(--ease-out-brand),
+    color var(--dur-fast) var(--ease-out-brand),
+    box-shadow var(--dur-base) var(--ease-out-brand);
+}
+.cursor-ring[data-state="link"] > span {
+  transform: scale(0.5);
+}
+.cursor-ring[data-state="view"] > span {
+  transform: scale(1);
+  background: var(--blue);
+  box-shadow: none;
+  color: var(--on-blue);
+}
+.cursor-dot[data-state="view"],
+.cursor[data-state="hidden"] {
+  opacity: 0;
 }
 
-::-webkit-scrollbar {
-  width: 8px;
+/* ==========================================================================
+   Reduced motion: keep short fades, drop movement
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 150ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 150ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: #0a0a0a;
+/* Page transition on client-side navigation (app/template.tsx). Never on first load. */
+.page-enter {
+  animation: page-enter var(--dur-slow) var(--ease-out-brand) backwards;
 }
-
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
 }
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+@media (prefers-reduced-motion: reduce) {
+  @keyframes page-enter {
+    from {
+      opacity: 0;
+    }
+  }
 }

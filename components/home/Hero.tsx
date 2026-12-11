@@ -1,0 +1,38 @@
+import Link from "next/link";
+import { MagneticButton } from "@/components/motion/MagneticButton";
+import { Portrait } from "@/components/hero/Portrait";
+import { profile } from "@/content/site";
+
+/**
+ * Hero: the headline, one line of intro, two buttons, then the portrait drawn in dots (a WebGL
+ * point cloud with depth; a still of the same render until it starts). Server-rendered: the
+ * headline is the LCP element and paints immediately; nothing here waits for the 3D.
+ */
+export function Hero() {
+  return (
+    <section id="hero" aria-labelledby="hero-title" className="container-page pt-6 text-center md:pt-10">
+      <h1 id="hero-title" className="mx-auto max-w-[23ch] text-display">
+        I build Shopify stores, <span className="dim">solid backends &amp; fast sites.</span>
+      </h1>
+      <p className="mx-auto mt-6 max-w-[38ch] text-lead text-fg-muted">
+        {profile.jobTitle} in {profile.location.city}, {profile.location.country}. {profile.availability}.
+      </p>
+      <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <MagneticButton href="/contact">Start a project</MagneticButton>
+        <Link href="/work" className="btn btn-ghost h-14 px-7 text-base">
+          See the work
+        </Link>
+      </div>
+
+      <div className="relative mx-auto mt-10 w-[min(100%,32rem)] md:mt-12">
+        <Portrait />
+        <p className="portrait-sticker sticker sticker-lime absolute top-[6%] right-[4%] rotate-6 text-base [--tilt:6deg] sm:right-[-2%] sm:text-[1.0625rem]">
+          Hi, I&apos;m {profile.firstName}
+        </p>
+        <p className="portrait-sticker sticker absolute bottom-[14%] left-[3%] -rotate-3 [--tilt:-3deg] [animation-delay:120ms] sm:left-[-6%]">
+          {profile.name}, <span className="text-fg-muted">if we&apos;re being formal</span>
+        </p>
+      </div>
+    </section>
+  );
+}

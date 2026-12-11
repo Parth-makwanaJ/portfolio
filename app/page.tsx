@@ -1,23 +1,40 @@
-import Hero from "@/app/sections/Hero";
-import About from "@/app/sections/About";
-import Skills from "@/app/sections/Skills";
-import Experience from "@/app/sections/Experience";
-import Projects from "@/app/sections/Projects";
-import Contact from "@/app/sections/Contact";
+import { Hero } from "@/components/home/Hero";
+import { Statement } from "@/components/home/Statement";
+import { Services } from "@/components/home/Services";
+import { Process } from "@/components/home/Process";
+import { SelectedWork } from "@/components/home/SelectedWork";
+import { Numbers } from "@/components/home/Numbers";
+import { Testimonials } from "@/components/home/Testimonials";
+import { Faq } from "@/components/home/Faq";
+import { FinalCta } from "@/components/home/FinalCta";
+import { JsonLd } from "@/components/site/JsonLd";
+import { testimonials, visibleFaqs } from "@/content/site";
+import { pageMetadata } from "@/lib/seo";
+import { personSchema, professionalServiceSchema, websiteSchema } from "@/lib/schema";
+
+export const metadata = pageMetadata({
+  title: "Parth Makwana | Shopify and Laravel developer, Ahmedabad",
+  absoluteTitle: true,
+  description:
+    "I build fast Shopify stores and Laravel and Node.js backends, and fix slow sites. Developer and tech lead in Ahmedabad, India, open to freelance work.",
+  path: "/",
+});
 
 export default function Home() {
+  const faqs = visibleFaqs();
+
   return (
-    <main className="flex flex-col min-h-screen">
+    <>
       <Hero />
-      <About />
-      <Skills />
-      <Experience />
-      <Projects />
-      <Contact />
-      
-      <footer className="py-8 text-center text-foreground/40 text-sm border-t border-white/5 mx-6 lg:mx-24 mb-6 relative z-10">
-        <p>© {new Date().getFullYear()} Portfolio. Crafted with Next.js, Framer Motion & Three.js</p>
-      </footer>
-    </main>
+      <Statement />
+      <Services />
+      <Process />
+      <SelectedWork />
+      <Numbers />
+      {testimonials.length > 0 && <Testimonials />}
+      {faqs.length > 0 && <Faq items={faqs} />}
+      <FinalCta />
+      <JsonLd data={[websiteSchema(), personSchema(), professionalServiceSchema()]} />
+    </>
   );
 }
