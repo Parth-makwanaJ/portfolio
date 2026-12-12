@@ -32,6 +32,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { GLASSES } from "@/components/hero/glasses-outline";
+import { onLift } from "@/lib/motion/portrait-bridge";
 
 const DATA = "/portrait/portrait.bin";
 const META = "/portrait/portrait.json";
@@ -359,8 +360,13 @@ function buildGlasses(mm: number, phone: boolean, env: THREE.Texture) {
   lenses.renderOrder = 3;
   const g = new THREE.Group();
   g.add(frame, edges, metal, lenses);
+  metalMat.transparent = true;
+  const base = [frameMat.opacity, 1, 1, edgeMat.opacity];
+  const mats = [frameMat, lensMat, metalMat, edgeMat];
   return {
     group: g,
+    /** fades the whole pair: 0 = as built, 1 = gone */
+    fade: (k: number) => mats.forEach((m, i) => (m.opacity = base[i] * (1 - k))),
     dispose: () => {
       [frameGeo, metalGeo, lensGeo, edgeGeo].forEach((x) => x.dispose());
       [frameMat, lensMat, metalMat, edgeMat].forEach((x) => x.dispose());
@@ -513,6 +519,14 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     document.addEventListener("pointerleave", onLeave);
   }
 
+  // ---- the scroll lift: the glasses fade out (the page's picture of them takes over) and the
+  // bust turns back to the front as it starts
+  let lift = 0;
+  onLift((k) => {
+    lift = k;
+    glasses.fade(k);
+  });
+
   // ---- loop
   const timer = new THREE.Timer();
   timer.connect(document);
@@ -520,6 +534,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   let live = false;
   let visible = true;
   const start = performance.now();
+  const free = { x: 0, y: 0 }; // the turn towards the pointer (or the idle sway)
   const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
   const frame = () => {
     timer.update();
@@ -533,17 +548,20 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     const settled = uniforms.uAssemble.value;
     // the glasses grow out of the nose bridge as the last dots land
     const gs = easeOut((settled - 0.72) / 0.28);
-    glasses.group.visible = gs > 0.01;
+    glasses.group.visible = gs > 0.01 && lift < 1;
     glasses.group.scale.setScalar(Math.max(gs, 0.001));
     if (fine) {
-      group.rotation.y += (target.x * YAW * settled - group.rotation.y) * 0.05;
-      group.rotation.x += (-target.y * PITCH * settled - group.rotation.x) * 0.05;
+      free.y += (target.x * YAW * settled - free.y) * 0.05;
+      free.x += (-target.y * PITCH * settled - free.x) * 0.05;
     } else if (opts.debug) {
-      group.rotation.y = ((opts.turn ?? 0) * Math.PI) / 180;
+      free.y = ((opts.turn ?? 0) * Math.PI) / 180;
     } else {
-      group.rotation.y = Math.sin(t * 0.4) * YAW * 0.6;
-      group.rotation.x = Math.sin(t * 0.27) * PITCH * 0.5;
+      free.y = Math.sin(t * 0.4) * YAW * 0.6;
+      free.x = Math.sin(t * 0.27) * PITCH * 0.5;
     }
+    // the turn is scaled down by the lift, so the glasses face the front as they hand over
+    group.rotation.y = free.y * (1 - lift);
+    group.rotation.x = free.x * (1 - lift);
     renderer.render(scene, camera);
     if (!live) {
       live = true;
@@ -576,6 +594,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
 
   return () => {
     stop();
+    onLift(null);
     io.disconnect();
     ro.disconnect();
     timer.dispose();

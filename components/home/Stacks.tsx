@@ -26,8 +26,12 @@ export function Stacks() {
     <section id="process" aria-labelledby="stacks-title" className="pb-(--section-space)">
       <div data-stacks className="container-page">
         <div className="stacks-head flex flex-col items-center gap-4 text-center md:flex-row md:justify-center md:gap-6 md:text-left">
-          {/* where the glasses from the hero land (filled in by the hero's scroll scene) */}
-          <span data-glasses-land aria-hidden="true" className="stacks-glasses hidden size-16 shrink-0 md:block md:size-20" />
+          {/* where the glasses from the hero land: the same picture; the scroll runtime hides it
+              until the flying pair arrives (lib/motion/runtime.ts, heroLift()) */}
+          <span data-glasses-land aria-hidden="true" className="stacks-glasses">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small local picture */}
+            <img src="/portrait/glasses.webp" alt="" width={600} height={242} loading="lazy" decoding="async" />
+          </span>
           <h2 id="stacks-title" data-reveal className="max-w-[16ch] text-h2">
             Many stacks, <span className="dim">one job:</span> software that ships.
           </h2>

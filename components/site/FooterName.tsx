@@ -6,6 +6,7 @@
  * before the display face loads. Hovering (or tapping) a letter springs it up and colours it lime
  * or pink, alternating; its neighbours nudge a little; everything settles back. A small spring
  * in requestAnimationFrame, no library. Reduced motion: colour only.
+ * My glasses (the hero's pair, pre-rendered) perch on the first letter, placed from its measured box.
  */
 
 import { useEffect, useRef } from "react";
@@ -15,7 +16,29 @@ const COLOURS = ["#b5e61d", "#ef2583"];
 
 export function FooterName({ name, className }: { name: string; className?: string }) {
   const ref = useRef<SVGTextElement>(null);
+  const glasses = useRef<SVGImageElement>(null);
   const letters = Array.from(name);
+
+  // the glasses on the first letter: measured once the display face is in
+  useEffect(() => {
+    const text = ref.current;
+    const img = glasses.current;
+    if (!text || !img) return;
+    const place = () => {
+      const first = text.querySelector("tspan");
+      if (!first) return;
+      const b = first.getBBox();
+      const w = b.width * 1.08;
+      const h = (w * 242) / 600;
+      img.setAttribute("width", w.toFixed(1));
+      img.setAttribute("height", h.toFixed(1));
+      img.setAttribute("x", (b.x - b.width * 0.06).toFixed(1));
+      // the ascender top is about 0.72 em above the baseline (116); the lenses hang over it a little
+      img.setAttribute("y", (116 - 156 * 0.72 - h * 0.62).toFixed(1));
+      img.removeAttribute("opacity");
+    };
+    void (document.fonts?.ready ?? Promise.resolve()).then(place);
+  }, []);
 
   useEffect(() => {
     const text = ref.current;
@@ -88,6 +111,7 @@ export function FooterName({ name, className }: { name: string; className?: stri
           </tspan>
         ))}
       </text>
+      <image ref={glasses} href="/portrait/glasses.webp" opacity="0" x="0" y="0" width="1" height="1" preserveAspectRatio="xMidYMid meet" />
     </svg>
   );
 }

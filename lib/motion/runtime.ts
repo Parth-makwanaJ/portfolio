@@ -19,6 +19,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { setScroller } from "@/lib/motion/scroll";
+import { setLift } from "@/lib/motion/portrait-bridge";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 // Phones resize the viewport as the address bar hides and shows: do not re-measure (and jump) for that.
@@ -59,6 +60,7 @@ export function initPage() {
     processLine();
     stacks();
     growth();
+    heroLift();
   });
   // The page-enter transition moves content by 12px for 300 ms; measure again once it is done.
   const t = window.setTimeout(() => ScrollTrigger.refresh(), 360);
@@ -182,6 +184,132 @@ function stacks() {
       steps.forEach((s) => delete s.dataset.on);
       links.forEach((l) => l.style.removeProperty("--p"));
     };
+  });
+}
+
+/* ------------------------------------------------------------------ hero: the glasses lift off */
+
+/**
+ * Scrubbed by the scroll from the top of the page to where "Many stacks, one job" pins. Once the
+ * bust is in view it lags behind the scroll (so it stays on screen while the parts come apart):
+ * the glasses lift off the face, a shadow grows under them on the face, the bust fades and blurs
+ * a little; the glasses hang in the upper part of the viewport, rise out of the top, then come
+ * down into their place next to that heading and become its icon. The flying pair is the
+ * pre-rendered picture of the 3D glasses; the live scene fades its own out over the first few
+ * percent (portrait-bridge), so the handover is a cross-fade in place, never a jump. The code
+ * words behind the hero drift with the scroll at their own rates.
+ */
+function heroLift() {
+  const hero = document.querySelector<HTMLElement>("[data-hero]");
+  const wrap = hero?.querySelector<HTMLElement>("[data-portrait-wrap]");
+  const view = wrap?.querySelector<HTMLElement>("[data-portrait-view]");
+  const glasses = wrap?.querySelector<HTMLElement>("[data-hero-glasses]");
+  const shadow = wrap?.querySelector<HTMLElement>("[data-hero-shadow]");
+  const slot = document.querySelector<HTMLElement>("[data-glasses-land]");
+  const stacks = document.querySelector<HTMLElement>("[data-stacks]");
+  if (!hero || !wrap || !view || !glasses || !shadow || !slot || !stacks || reduced()) return;
+  const stickers = wrap.querySelectorAll<HTMLElement>(".portrait-sticker, .hero-note");
+  // what lags with the bust: the view, the shadow and the stickers, never the wrap itself (a
+  // transform on it would make the fixed, flying picture relative to it)
+  const lagging = [view, shadow, ...stickers];
+  const words = Array.from(hero.querySelectorAll<HTMLElement>("[data-word]")).map((el) => ({ el, f: Number(el.dataset.drift) || 0 }));
+
+  const clamp = (t: number) => Math.min(1, Math.max(0, t));
+  const smooth = (t: number) => {
+    const x = clamp(t);
+    return x * x * (3 - 2 * x);
+  };
+  // a soft maximum: the larger of the two, rounded off where they meet
+  const smax = (a: number, b: number, r: number) => (a + b + Math.hypot(a - b, r)) / 2;
+
+  // the picture's place at rest (document coordinates) and where it lands (viewport, at the end)
+  const rest = { x: 0, y: 0, w: 1 };
+  const land = { x: 0, y: 0, w: 1 };
+  let end = 1;
+  const restWidth = glasses.style.width; // its width in the box (a percentage), set by the markup
+  const measure = (endScroll: number) => {
+    end = endScroll;
+    delete glasses.dataset.flying;
+    gsap.set(glasses, { clearProps: "transform,visibility", width: restWidth });
+    gsap.set(lagging, { clearProps: "transform" });
+    const r = glasses.getBoundingClientRect();
+    rest.x = r.left + window.scrollX;
+    rest.y = r.top + window.scrollY;
+    rest.w = r.width;
+    const s = slot.getBoundingClientRect();
+    land.x = s.left;
+    land.y = s.top + window.scrollY - endScroll;
+    land.w = s.width;
+  };
+
+  gsap.set(slot, { opacity: 0 });
+  let landed = false;
+  const update = (p: number, scroll: number) => {
+    if (p <= 0) {
+      setLift(0);
+      delete glasses.dataset.flying;
+      gsap.set(glasses, { clearProps: "transform,opacity,visibility", width: restWidth });
+      gsap.set(lagging, { clearProps: "transform,opacity" });
+      gsap.set(view, { clearProps: "filter,zIndex" });
+    } else {
+      const vh = window.innerHeight;
+      // the choreography starts once the glasses are 55% down the viewport (at the top of the
+      // page on a desktop; a little way down on a phone, where the bust is below the fold)
+      const s0 = Math.max(0, rest.y - vh * 0.55);
+      const q = clamp((scroll - s0) / Math.max(1, end - s0));
+      const live = !!wrap.querySelector(".portrait[data-live]");
+      // the handover from the live glasses, in place
+      const k = Math.min(1, q / 0.08);
+      setLift(k);
+      // the bust lags behind the scroll, then lets go once it has faded
+      const lag = 0.6 * Math.max(0, scroll - s0) * (1 - smooth((q - 0.4) / 0.25));
+      gsap.set(lagging, { y: lag });
+      gsap.set(view, { zIndex: -1 });
+      glasses.dataset.flying = "";
+      const faceY = rest.y + lag - scroll; // where the glasses would be on the face (viewport)
+      const hold = smooth(q / 0.25);
+      const rise = smooth((q - 0.25) / 0.2);
+      const drop = smooth((q - 0.72) / 0.28);
+      let x = rest.x;
+      // lifted off the face by up to 14% of the viewport, and caught at 16% from the top once
+      // the face has scrolled past it; then out of the top
+      let y = smax(faceY - vh * 0.14 * hold, vh * 0.16, 48) - rise * (vh * 0.16 + rest.w);
+      let scale = 1;
+      let opacity = (live ? k : 1) * (1 - rise);
+      if (q > 0.5) {
+        x = land.x;
+        scale = land.w / rest.w;
+        y = land.y - (1 - drop) * vh * 0.3;
+        opacity = drop;
+      }
+      gsap.set(glasses, { width: rest.w, x, y, scale, opacity, visibility: p >= 0.999 || opacity <= 0 ? "hidden" : "visible" });
+      const f = smooth((q - 0.03) / 0.22);
+      const gone = smooth((q - 0.18) / 0.12);
+      gsap.set(view, { opacity: (1 - 0.6 * f) * (1 - gone), filter: `blur(${(3 * f).toFixed(2)}px)` });
+      gsap.set(stickers, { opacity: 1 - smooth((q - 0.02) / 0.14) });
+      const sh = hold * (1 - smooth((q - 0.1) / 0.2));
+      gsap.set(shadow, { opacity: sh, scale: 1 + 0.35 * hold });
+    }
+    const now = p >= 0.999;
+    if (now !== landed) {
+      landed = now;
+      gsap.set(slot, { opacity: now ? 1 : 0 });
+    }
+    words.forEach((w) => gsap.set(w.el, { y: -scroll * w.f }));
+  };
+
+  ScrollTrigger.create({
+    trigger: hero,
+    start: 0,
+    endTrigger: stacks,
+    end: "top 12%",
+    scrub: true,
+    invalidateOnRefresh: true,
+    onRefresh: (self) => {
+      measure(self.end);
+      update(self.progress, self.scroll());
+    },
+    onUpdate: (self) => update(self.progress, self.scroll()),
   });
 }
 
