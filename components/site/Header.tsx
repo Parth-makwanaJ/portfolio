@@ -28,9 +28,9 @@ export function Header() {
             aria-label={`${profile.name}, home`}
             className="sticker pointer-events-auto h-11 gap-2 pr-4 pl-2.5 transition-transform duration-(--dur-fast) ease-brand hover:-translate-y-px"
           >
-            {/* the mark: my glasses, the same 3D pair as the hero, pre-rendered small */}
+            {/* the mark: my glasses, the cutout of the real pair, the same picture the hero wears */}
             {/* eslint-disable-next-line @next/next/no-img-element -- a tiny local picture */}
-            <img src="/portrait/glasses-small.webp" alt="" width={160} height={65} className="header-mark" />
+            <img src="/images/glasses/glasses-front.webp" alt="" width={480} height={171} className="header-mark" />
             <span className="font-display text-[1.0625rem] font-bold tracking-[-0.01em]">{profile.firstName}</span>
           </Link>
 

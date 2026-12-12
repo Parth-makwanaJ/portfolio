@@ -15,8 +15,8 @@ import { profile } from "@/content/site";
  * arrow that draws itself, and faint code words drifting behind everything (desktop only; the
  * motion runtime moves them with the scroll).
  *
- * The glasses are also in the page as a picture (public/portrait/glasses.webp, the same 3D frame
- * pre-rendered from the front), placed exactly over the live ones. It is what lifts off the face
+ * The glasses are also in the page as a picture (public/images/glasses/glasses-front.webp, the
+ * cutout of the real pair, the same picture the 3D frame wears), placed exactly over the live ones. It is what lifts off the face
  * as the page scrolls and lands next to the "Many stacks" heading (lib/motion/runtime.ts,
  * heroLift()); while the 3D scene is live and the page is at the top, the scene draws the glasses
  * and the picture is hidden. Without WebGL the picture is the glasses.
@@ -73,9 +73,10 @@ export function Hero() {
         {/* eslint-disable-next-line @next/next/no-img-element -- a local still; the custom loader is for the CDN */}
         <img
           data-hero-glasses
-          src="/portrait/glasses.webp"
+          src="/images/glasses/glasses-front.webp"
+          srcSet="/images/glasses/glasses-front@2x.webp 2x"
           alt=""
-          width={G.px[0]}
+          width={480}
           height={G.px[1]}
           decoding="async"
           className="hero-glasses"

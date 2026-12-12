@@ -30,7 +30,7 @@ export function Stacks() {
               until the flying pair arrives (lib/motion/runtime.ts, heroLift()) */}
           <span data-glasses-land aria-hidden="true" className="stacks-glasses">
             {/* eslint-disable-next-line @next/next/no-img-element -- a small local picture */}
-            <img src="/portrait/glasses.webp" alt="" width={600} height={242} loading="lazy" decoding="async" />
+            <img src="/images/glasses/glasses-front.webp" srcSet="/images/glasses/glasses-front@2x.webp 2x" alt="" width={480} height={171} loading="lazy" decoding="async" />
           </span>
           <h2 id="stacks-title" data-reveal className="max-w-[16ch] text-h2">
             Many stacks, <span className="dim">one job:</span> software that ships.

@@ -6,7 +6,7 @@
  * before the display face loads. Hovering (or tapping) a letter springs it up and colours it lime
  * or pink, alternating; its neighbours nudge a little; everything settles back. A small spring
  * in requestAnimationFrame, no library. Reduced motion: colour only.
- * My glasses (the hero's pair, pre-rendered) perch on the first letter, placed from its measured box.
+ * My glasses (the cutout of the real pair) perch on the first letter, placed from its measured box.
  */
 
 import { useEffect, useRef } from "react";
@@ -29,7 +29,7 @@ export function FooterName({ name, className }: { name: string; className?: stri
       if (!first) return;
       const b = first.getBBox();
       const w = b.width * 1.08;
-      const h = (w * 242) / 600;
+      const h = (w * 171) / 480;
       img.setAttribute("width", w.toFixed(1));
       img.setAttribute("height", h.toFixed(1));
       img.setAttribute("x", (b.x - b.width * 0.06).toFixed(1));
@@ -111,7 +111,7 @@ export function FooterName({ name, className }: { name: string; className?: stri
           </tspan>
         ))}
       </text>
-      <image ref={glasses} href="/portrait/glasses.webp" opacity="0" x="0" y="0" width="1" height="1" preserveAspectRatio="xMidYMid meet" />
+      <image ref={glasses} href="/images/glasses/glasses-front@2x.webp" opacity="0" x="0" y="0" width="1" height="1" preserveAspectRatio="xMidYMid meet" />
     </svg>
   );
 }

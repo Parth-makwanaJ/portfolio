@@ -8,12 +8,12 @@
  * by a dither, so the density is the drawing: dense in the hair, beard and shadows, sparse on the
  * lit skin, dissolving at the bottom of the bust. One Points draw call with a custom shader.
  *
- * Glasses: built here from the measurements on the real pair (52 mm lenses, 18 mm bridge, 145 mm
- * temples, clear acetate, keyhole bridge, hinge rivets), scaled by the pupillary distance from the
- * face landmarks and anchored on the nose bridge, turned to the head's pose. The frame is a
- * transmissive physical material lit by a room environment, so it catches the light as the head
- * turns; the lenses are thin, mostly clear, with a light blue tint (LENS_TINT; 0 turns it off).
- * Phones get a cheaper standard material. The temples are drawn only to where they would meet
+ * Glasses: the real pair. The frame is extruded from the silhouette of its front-view cutout and
+ * wears the cutout as a picture on its front (glasses-outline.ts, scripts/glasses-cutout.py),
+ * scaled by the pupillary distance from the face landmarks and anchored on the nose bridge,
+ * turned to the head's pose. The sides are clear acetate lit by a room environment; the lenses
+ * are thin, mostly clear, with a light blue tint (LENS_TINT; 0 turns it off). Phones get a
+ * cheaper material for the acetate. The temples are drawn only to where they would meet
  * the head (the dots do not write depth, so a full temple would show through the face).
  *
  * Intro (desktop): the dots start scattered over the whole viewport and converge onto the
@@ -163,49 +163,6 @@ function toUnits(meta: Meta, p: [number, number, number]) {
   return new THREE.Vector3((p[0] - meta.width / 2) / meta.height, 0.5 - p[1] / meta.height, (p[2] - 0.5) * DEPTH);
 }
 
-/** The outline moved along its normals by d (positive = outward). Points run anticlockwise. */
-function offsetOutline(pts: [number, number][], d: number): [number, number][] {
-  const n = pts.length;
-  // orientation: shoelace area
-  let area = 0;
-  for (let i = 0; i < n; i++) {
-    const [x0, y0] = pts[i];
-    const [x1, y1] = pts[(i + 1) % n];
-    area += x0 * y1 - x1 * y0;
-  }
-  const sign = area > 0 ? 1 : -1;
-  return pts.map((p, i): [number, number] => {
-    const [px, py] = pts[(i + n - 1) % n];
-    const [nx, ny] = pts[(i + 1) % n];
-    const tx = nx - px;
-    const ty = ny - py;
-    const len = Math.hypot(tx, ty) || 1;
-    // outward normal of an anticlockwise polygon is (ty, -tx)
-    return [p[0] + (sign * d * ty) / len, p[1] - (sign * d * tx) / len];
-  });
-}
-
-/**
- * The trace rounds the outer-bottom corner more than the real rim: the bottom edge of the real
- * frame runs flat to a tight corner. Points along the bottom are put on that flat line and the
- * corner on a 9 mm arc; everything else is the trace.
- */
-function flattenBottom(pts: [number, number][]): [number, number][] {
-  const yB = Math.min(...pts.map((p) => p[1])); // the flat bottom
-  const r = 9;
-  const cx = -47.5; // the corner's centre
-  const cy = yB + r;
-  return pts.map(([x, y]): [number, number] => {
-    if (x > -36 || y > -8) return [x, y];
-    if (x >= cx) return [x, Math.min(y, yB)];
-    if (y >= cy) return [x, y];
-    const dx = x - cx;
-    const dy = y - cy;
-    const d = Math.hypot(dx, dy) || 1;
-    return [cx + (r * dx) / d, cy + (r * dy) / d];
-  });
-}
-
 function shapeFrom(pts: [number, number][]) {
   const s = new THREE.Shape();
   pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
@@ -214,96 +171,70 @@ function shapeFrom(pts: [number, number][]) {
 }
 
 /**
- * My glasses, from the traced outline of the real pair (glasses-outline.ts), in millimetres
- * times `mm` (units per mm): origin at the middle of the bridge at lens-centre height, facing +z.
- * Clear crystal acetate: rims 3.2 mm wide on the face, 4.4 mm deep, a keyhole bridge with no nose
- * pads, end pieces with a silver rivet, clear temples with a silver wire core. On white the
- * acetate reads as translucent cool grey with darker edge lines and sharp highlights.
+ * My glasses, from the cutout of the real pair (glasses-outline.ts): the silhouette with its two
+ * lens holes is extruded 4.4 mm for the frame's thickness, and the cutout itself is laid over
+ * the front as a picture, so the front is exactly the photo (rims, keyhole bridge, rivets). The
+ * lenses are separate: flat, nearly clear, with the light blue gradient. Clear temples with a
+ * silver wire core go back from the end pieces. Units: millimetres times `mm`; origin at the
+ * middle of the bridge at lens-centre height, facing +z.
  */
-function buildGlasses(mm: number, phone: boolean, env: THREE.Texture) {
-  const RIM = 3.2; // the rim's face width
+function buildGlasses(mm: number, phone: boolean, env: THREE.Texture, picture: THREE.Texture) {
   const FDEPTH = 4.4; // front to back
-  const right = flattenBottom(GLASSES.right);
-  const left: [number, number][] = right.map(([x, y]): [number, number] => [-x, y]).reverse();
-  const extrude: THREE.ExtrudeGeometryOptions = { depth: FDEPTH, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.5, bevelSegments: 2, curveSegments: 4 };
+  const outer = GLASSES.outer;
+  const shape = shapeFrom(outer);
+  for (const hole of GLASSES.holes) shape.holes.push(shapeFrom(hole));
+  const frameGeo = new THREE.ExtrudeGeometry(shape, { depth: FDEPTH, bevelEnabled: false, curveSegments: 1 });
+  frameGeo.scale(mm, mm, mm);
 
+  // the picture over the front
+  const pic = GLASSES.picture;
+  const faceGeo = new THREE.PlaneGeometry(pic.w, pic.h);
+  faceGeo.translate(pic.x + pic.w / 2, pic.y - pic.h / 2, FDEPTH + 0.05);
+  faceGeo.scale(mm, mm, mm);
+
+  // temples: from behind the end pieces (the outermost points of the silhouette) to where the
+  // head hides them
+  const TEMPLE = 38;
+  const xs = outer.map((p) => p[0]);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const endY = (side: number) => {
+    const edge = side < 0 ? minX : maxX;
+    const near = outer.filter((p) => Math.abs(p[0] - edge) < 4).map((p) => p[1]);
+    return near.reduce((a, b) => a + b, 0) / near.length;
+  };
   const parts: THREE.BufferGeometry[] = [];
-  const lensShapes: THREE.Shape[] = [];
-  for (const outline of [right, left]) {
-    const rim = shapeFrom(offsetOutline(outline, RIM / 2));
-    rim.holes.push(shapeFrom(offsetOutline(outline, -RIM / 2).reverse()));
-    parts.push(new THREE.ExtrudeGeometry(rim, extrude));
-    lensShapes.push(shapeFrom(offsetOutline(outline, -RIM / 2 + 0.3)));
-  }
-  // measurements off the right lens: its nose side, outer side and top
-  const noseX = Math.max(...right.map((p) => p[0])); // negative, nearest the middle
-  const outerX = Math.min(...right.map((p) => p[0]));
-  const topNearNose = Math.max(...right.filter((p) => p[0] > noseX - 12).map((p) => p[1]));
-  const topNearOuter = Math.max(...right.filter((p) => p[0] < outerX + 12).map((p) => p[1]));
-
-  // keyhole bridge: a slim arch across the top of the gap whose underside is the round top of
-  // the keyhole (no nose pads; the rims' nose sides are its lower lobes)
-  const halfGap = -noseX + RIM / 2; // to the outer face of each rim
-  const yTop = topNearNose + RIM / 2;
-  const kr = halfGap - 0.4; // the keyhole's radius
-  const yc = yTop - 4.2 - kr; // its centre: 4.2 mm of acetate above it
-  const W = halfGap + 1.2; // reaches just into the rims
-  const key = new THREE.Shape();
-  key.moveTo(-W, yc);
-  key.lineTo(-W, yTop);
-  key.lineTo(W, yTop);
-  key.lineTo(W, yc);
-  key.lineTo(kr, yc);
-  key.absarc(0, yc, kr, 0, Math.PI, false);
-  key.lineTo(-W, yc);
-  key.closePath();
-  parts.push(new THREE.ExtrudeGeometry(key, extrude));
-
-  // end pieces at the outer top corners, and the temples back from them
-  const TEMPLE = 38; // the stretch before the head hides it
-  const hingeY = topNearOuter - 4.5;
-  const hingeX = -outerX + RIM / 2; // mirrored for each side
+  const metalParts: THREE.BufferGeometry[] = [];
   for (const side of [-1, 1]) {
-    const end = new THREE.BoxGeometry(5.5, 6.5, FDEPTH + 1.2).toNonIndexed();
-    end.translate(side * (hingeX - 1.0), hingeY, FDEPTH / 2);
-    parts.push(end);
+    const hx = side < 0 ? minX + 2.2 : maxX - 2.2;
+    const hy = endY(side);
     const temple = new THREE.BoxGeometry(1.6, 4.2, TEMPLE).toNonIndexed();
     temple.translate(0, 0, -TEMPLE / 2);
     temple.rotateY(side * 0.06);
-    temple.translate(side * (hingeX + 1.4), hingeY, FDEPTH / 2);
+    temple.translate(hx, hy, 0.4);
     parts.push(temple);
-  }
-  const frameGeo = mergeGeometries(parts, false);
-  parts.forEach((p) => p.dispose());
-  frameGeo.scale(mm, mm, mm);
-
-  // the silver: a rivet on each end piece and the wire core of each temple
-  const metalParts: THREE.BufferGeometry[] = [];
-  for (const side of [-1, 1]) {
-    const rivet = new THREE.CylinderGeometry(1.0, 1.0, 0.6, 12).toNonIndexed();
-    rivet.rotateX(Math.PI / 2);
-    rivet.translate(side * (hingeX - 1.6), hingeY + 0.4, FDEPTH + 0.9);
-    metalParts.push(rivet);
     const wire = new THREE.CylinderGeometry(0.4, 0.4, TEMPLE - 2, 8).toNonIndexed();
     wire.rotateX(Math.PI / 2);
     wire.translate(0, 0, -TEMPLE / 2);
     wire.rotateY(side * 0.06);
-    wire.translate(side * (hingeX + 1.4), hingeY, FDEPTH / 2);
+    wire.translate(hx, hy, 0.4);
     metalParts.push(wire);
   }
+  const templeGeo = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  templeGeo.scale(mm, mm, mm);
   const metalGeo = mergeGeometries(metalParts, false);
   metalParts.forEach((p) => p.dispose());
   metalGeo.scale(mm, mm, mm);
 
-  // lenses: flat, just inside the rims; their alpha map is the blue gradient (strong at the
-  // top, clear at the bottom), so the eyes are always visible
+  // lenses: flat, filling the holes, just behind the picture; their alpha map is the blue
+  // gradient (strong at the top, clear at the bottom), so the eyes are always visible
   const lensGeo = mergeGeometries(
-    lensShapes.map((sh) => new THREE.ShapeGeometry(sh, 4)),
+    GLASSES.holes.map((h) => new THREE.ShapeGeometry(shapeFrom(h), 1)),
     false,
   );
-  lensGeo.translate(0, 0, FDEPTH * 0.45);
+  lensGeo.translate(0, 0, FDEPTH * 0.5);
   const lensBox = new THREE.Box3().setFromBufferAttribute(lensGeo.getAttribute("position") as THREE.BufferAttribute);
-  // ShapeGeometry's uvs are the shape coordinates: map lens y onto 0..1 for the gradient
   const uv = lensGeo.getAttribute("uv") as THREE.BufferAttribute;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, (uv.getY(i) - lensBox.min.y) / (lensBox.max.y - lensBox.min.y));
   lensGeo.scale(mm, mm, mm);
@@ -316,7 +247,7 @@ function buildGlasses(mm: number, phone: boolean, env: THREE.Texture) {
   const alphaMap = new THREE.DataTexture(grad, 1, 64, THREE.RGBAFormat);
   alphaMap.needsUpdate = true;
 
-  const frameMat = phone
+  const acetate = phone
     ? new THREE.MeshStandardMaterial({ color: "#c7cdd6", roughness: 0.25, metalness: 0, transparent: true, opacity: 0.78, envMap: env, envMapIntensity: 0.9 })
     : new THREE.MeshPhysicalMaterial({
         color: "#c7cdd6",
@@ -331,6 +262,7 @@ function buildGlasses(mm: number, phone: boolean, env: THREE.Texture) {
         clearcoatRoughness: 0.08,
         specularIntensity: 1,
       });
+  const faceMat = new THREE.MeshStandardMaterial({ map: picture, transparent: true, alphaTest: 0.03, roughness: 0.35, metalness: 0, envMap: env, envMapIntensity: 0.5 });
   const lensMat = new THREE.MeshPhysicalMaterial({
     color: BRAND_BLUE,
     emissive: BRAND_BLUE,
@@ -346,37 +278,39 @@ function buildGlasses(mm: number, phone: boolean, env: THREE.Texture) {
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  const metalMat = new THREE.MeshStandardMaterial({ color: "#c9cbd1", roughness: 0.28, metalness: 0.95, envMap: env, envMapIntensity: 1.2 });
-  // the darker edge lines of clear acetate: the mesh's own edges, drawn thin and dark
-  const edgeGeo = new THREE.EdgesGeometry(frameGeo, 28);
-  const edgeMat = new THREE.LineBasicMaterial({ color: "#2c3038", transparent: true, opacity: 0.8 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: "#c9cbd1", roughness: 0.28, metalness: 0.95, envMap: env, envMapIntensity: 1.2, transparent: true });
 
-  const frame = new THREE.Mesh(frameGeo, frameMat);
+  const frame = new THREE.Mesh(frameGeo, acetate);
   frame.renderOrder = 4;
-  const edges = new THREE.LineSegments(edgeGeo, edgeMat);
-  edges.renderOrder = 5;
+  const face = new THREE.Mesh(faceGeo, faceMat);
+  face.renderOrder = 5;
+  const temples = new THREE.Mesh(templeGeo, acetate);
   const metal = new THREE.Mesh(metalGeo, metalMat);
   const lenses = new THREE.Mesh(lensGeo, lensMat);
   lenses.renderOrder = 3;
   const g = new THREE.Group();
-  g.add(frame, edges, metal, lenses);
-  metalMat.transparent = true;
-  const base = [frameMat.opacity, 1, 1, edgeMat.opacity];
-  const mats = [frameMat, lensMat, metalMat, edgeMat];
+  g.add(frame, face, temples, metal, lenses);
+  const mats = [acetate, faceMat, lensMat, metalMat];
+  const base = mats.map((m) => m.opacity);
   return {
     group: g,
+    face,
     /** fades the whole pair: 0 = as built, 1 = gone */
     fade: (k: number) => mats.forEach((m, i) => (m.opacity = base[i] * (1 - k))),
     dispose: () => {
-      [frameGeo, metalGeo, lensGeo, edgeGeo].forEach((x) => x.dispose());
-      [frameMat, lensMat, metalMat, edgeMat].forEach((x) => x.dispose());
+      [frameGeo, faceGeo, templeGeo, metalGeo, lensGeo].forEach((x) => x.dispose());
+      mats.forEach((x) => x.dispose());
       alphaMap.dispose();
     },
   };
 }
 
+const PICTURE = "/images/glasses/glasses-front@2x.webp";
+
 export async function mountPortrait(container: HTMLElement, opts: Options): Promise<() => void> {
-  const { meta, bin } = await loadData();
+  const [{ meta, bin }, picture] = await Promise.all([loadData(), new THREE.TextureLoader().loadAsync(PICTURE)]);
+  picture.colorSpace = THREE.SRGBColorSpace;
+  picture.anisotropy = 4;
   const { geometry, count } = buildPoints(meta, bin);
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: "high-performance" });
@@ -438,7 +372,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   const FIT = 0.91;
   const LIFT_MM = 2;
   const mm = (FIT * pdUnits) / (GLASSES.pdMm * Math.cos(yaw));
-  const glasses = buildGlasses(mm, opts.phone, env);
+  const glasses = buildGlasses(mm, opts.phone, env, picture);
   const head = new THREE.Group();
   head.position.copy(bridge);
   head.rotation.set(pitch, yaw, roll, "YXZ");
@@ -589,8 +523,23 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   document.addEventListener("visibilitychange", onVisibility);
   run();
 
-  // for checks in a browser: draw calls and point count
-  Object.assign(window, { __portrait: { renderer, count } });
+  // for checks in a browser: draw calls, point count, and where the picture on the frame lands in
+  // the box at rest (fractions of its width and height; scripts/write-glasses-sprite.mjs)
+  const sprite = (() => {
+    head.updateMatrixWorld(true);
+    const cam = new THREE.PerspectiveCamera(FOV, container.clientWidth / container.clientHeight, 0.5, 10);
+    cam.position.copy(camera.position);
+    cam.updateMatrixWorld(true);
+    const box = new THREE.Box2();
+    const pos = glasses.face.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(glasses.face.matrixWorld).project(cam);
+      box.expandByPoint(new THREE.Vector2((v.x + 1) / 2, (1 - v.y) / 2));
+    }
+    return { x: box.min.x, y: box.min.y, w: box.max.x - box.min.x, h: box.max.y - box.min.y };
+  })();
+  Object.assign(window, { __portrait: { renderer, count, sprite } });
 
   return () => {
     stop();
