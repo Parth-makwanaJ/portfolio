@@ -22,10 +22,14 @@ export function Portrait() {
     let dispose: (() => void) | undefined;
     let cancelled = false;
     const phone = isPhone();
-    (phone ? whenInteracted : whenStartAllowed)(() => {
+    // ?portrait=glasses | face: still review views for checking the glasses model
+    const dbg = new URLSearchParams(window.location.search).get("portrait");
+    const debug = dbg === "glasses" || dbg === "face" ? dbg : undefined;
+    const turn = Number(new URLSearchParams(window.location.search).get("turn") ?? 0) || 0;
+    (phone && !debug ? whenInteracted : whenStartAllowed)(() => {
       void import("@/components/hero/portrait-scene").then(async ({ mountPortrait }) => {
         if (cancelled) return;
-        dispose = await mountPortrait(el, { phone, skipIntro: phone, onLive: () => el.setAttribute("data-live", "") });
+        dispose = await mountPortrait(el, { phone, skipIntro: phone || !!debug, debug, turn, onLive: () => el.setAttribute("data-live", "") });
         if (cancelled) dispose?.();
       });
     });

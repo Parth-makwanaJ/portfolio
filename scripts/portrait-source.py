@@ -192,13 +192,66 @@ den = cv2.GaussianBlur(keep, (0, 0), sig)[..., None]
 fill = num / np.maximum(den, 1e-3)
 soft = cv2.GaussianBlur(hole, (0, 0), 0.01 * pd_u)[..., None]
 inpainted = up * (1 - soft) + fill * soft
-# reflections that overlap the eyes are not repainted: their brightness is compressed towards the
-# skin tone inside that small patch only (local levels), so the eye still reads in the dots
-glare = (lens > 0) & (eyes > 0) & (gray > skin + 30)
-glare_soft = cv2.GaussianBlur(ndimage.binary_dilation(glare, iterations=max(2, int(0.008 * pd_u))).astype(np.float32), (0, 0), 0.012 * pd_u)[..., None]
+# A reflection that overlaps an eye is not repainted by hand or by a model: the eye under it is
+# replaced with my own other eye. The left eye is mirrored, aligned to the right eye's corners,
+# lids and iris with a similarity transform (so the gaze lands where the right iris is), and
+# blended in with a Poisson clone, only inside the glare patch, so tone and edges match.
+# (If a cleaner photo of the same eye exists it can be passed as the donor instead; this photo set
+# has none at a usable size.)
 before_glare = inpainted.copy()
-compressed = skin + (inpainted - skin) * 0.3
-inpainted = inpainted * (1 - glare_soft) + compressed * glare_soft
+# the glare: the reflection over each eye, which is bright or grey-blue where the skin is orange
+# (brightness, or low red-blue chroma outside the eye opening, which is low-chroma itself), in
+# the original pixels, closed and grown a little so its soft edge is inside the patch. The skin
+# tone is sampled on the cheek below the eye.
+def ellipse_mask(ids, kx=0.62, ky=1.0, dy=0.0):
+    m = np.zeros((UH, UW), np.uint8)
+    x0, y0, x1, y1 = eye_box(ids)
+    cv2.ellipse(m, (int((x0 + x1) / 2), int((y0 + y1) / 2 + dy)), (int((x1 - x0) * kx), int((y1 - y0) * ky)), 0, 0, 360, 255, -1)
+    return m > 0
+chroma = up[..., 0] - up[..., 2]
+glare = np.zeros((UH, UW), bool)
+for ids in (RIGHT, LEFT):
+    x0, y0, x1, y1 = eye_box(ids)
+    ecx, ecy = (x0 + x1) / 2, (y0 + y1) / 2
+    region = np.zeros((UH, UW), np.uint8)
+    cv2.ellipse(region, (int(ecx), int(ecy - 0.05 * pd_u)), (int(0.33 * pd_u), int(0.27 * pd_u)), 0, 0, 360, 255, -1)
+    region = region > 0
+    cheek = np.zeros((UH, UW), np.uint8)
+    cv2.ellipse(cheek, (int(ecx), int(y1 + 0.2 * pd_u)), (int(0.15 * pd_u), int(0.06 * pd_u)), 0, 0, 360, 255, -1)
+    skin_eye = np.median(gray[cheek > 0])
+    opening = ellipse_mask(ids)
+    g_out = region & ~opening & ((gray > skin_eye + 18) | ((chroma < 28) & (gray > skin_eye - 20)))  # shadows are low-chroma too, so not dark
+    big = g_out.sum() > 0.025 * pd_u * pd_u  # a reflection that spreads over the lid also covers the eye
+    g = g_out | (region & opening & ((gray > skin_eye + 18) | ((chroma < 28) & big)))
+    g = ndimage.binary_fill_holes(ndimage.binary_closing(g, iterations=int(0.02 * pd_u)))
+    glare |= ndimage.binary_dilation(g, iterations=int(0.03 * pd_u)) & region
+eye_fixed = None
+for bad, good, bad_ids, good_ids, bad_iris, good_iris in ((RIGHT, LEFT, [133, 33, 159, 145, 160, 144, 158, 153], [362, 263, 386, 374, 387, 373, 385, 380], range(468, 473), range(473, 478)),
+                                                            (LEFT, RIGHT, [362, 263, 386, 374, 387, 373, 385, 380], [133, 33, 159, 145, 160, 144, 158, 153], range(473, 478), range(468, 473))):
+    patch = glare & ellipse_mask(bad, kx=1.1, ky=3.2, dy=-0.05 * pd_u)
+    if patch.sum() < 0.0005 * pd_u * pd_u:
+        continue
+    # the donor: the whole image mirrored, with the good eye's landmarks mirrored too
+    donor = np.ascontiguousarray(inpainted[:, ::-1])  # the second eye borrows from the first, already fixed
+    def mirror(q):
+        q = q.copy(); q[:, 0] = UW - 1 - q[:, 0]; return q
+    src = np.vstack([mirror(PU[list(good_ids)]), mirror(PU[list(good_iris)]).mean(0, keepdims=True)])
+    dst = np.vstack([PU[list(bad_ids)], PU[list(bad_iris)].mean(0, keepdims=True)])
+    w = np.ones(len(src)); w[-1] = 4  # the iris centre matters most (gaze)
+    src_w = np.repeat(src, w.astype(int), axis=0); dst_w = np.repeat(dst, w.astype(int), axis=0)
+    M, _ = cv2.estimateAffinePartial2D(src_w.astype(np.float32), dst_w.astype(np.float32), method=cv2.LMEDS)
+    aligned = cv2.warpAffine(donor, M, (UW, UH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    # Poisson clone inside the glare patch only (a slightly feathered mask keeps the seam invisible)
+    m8 = (patch * 255).astype(np.uint8)
+    ys, xs = np.nonzero(m8)
+    centre = (int(xs.mean()), int(ys.mean()))
+    out_bgr = cv2.seamlessClone(cv2.cvtColor(np.clip(aligned, 0, 255).astype(np.uint8), cv2.COLOR_RGB2BGR),
+                                cv2.cvtColor(np.clip(before_glare, 0, 255).astype(np.uint8), cv2.COLOR_RGB2BGR), m8, centre, cv2.NORMAL_CLONE)
+    cloned = cv2.cvtColor(out_bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
+    soft_p = cv2.GaussianBlur(patch.astype(np.float32), (0, 0), 0.006 * pd_u)[..., None]
+    inpainted = inpainted * (1 - soft_p) + cloned * soft_p
+    eye_fixed = (bad is RIGHT and "right") or "left"
+    print("eye fixed:", eye_fixed, "patch px", int(patch.sum()))
 # what is left of the lenses: green reflections (the studio's screen) go grey
 lr, lg, lb = inpainted[..., 0], inpainted[..., 1], inpainted[..., 2]
 gdom = np.clip(lg - np.maximum(lr, lb), 0, None) * (lens > 0)
@@ -222,3 +275,11 @@ if debug:
     on_white = (final * alpha_up[..., None] + 255 * (1 - alpha_up[..., None])).astype(np.uint8)
     Image.fromarray(on_white).save(os.path.join(debug, "cleaned-on-white.png"))
     Image.fromarray(np.clip(before_glare, 0, 255).astype(np.uint8)).save(os.path.join(debug, "before-glare.png"))
+    # zoom of both eyes, before and after the eye fix
+    ex0, ey0, ex1, ey1 = eye_box(RIGHT + LEFT)
+    pad = int(0.25 * pd_u)
+    box = (int(ex0 - pad), int(ey0 - pad), int(ex1 + pad), int(ey1 + pad))
+    zb = Image.fromarray(np.clip(before_glare, 0, 255).astype(np.uint8)).crop(box)
+    za = Image.fromarray(np.clip(final, 0, 255).astype(np.uint8)).crop(box)
+    sheet = Image.new("RGB", (zb.width, zb.height * 2 + 8), "white"); sheet.paste(zb, (0, 0)); sheet.paste(za, (0, zb.height + 8))
+    sheet.save(os.path.join(debug, "eyes-before-after.png"))
