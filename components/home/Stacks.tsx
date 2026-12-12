@@ -131,15 +131,33 @@ export function Stacks() {
             <span aria-hidden="true" className="stacks-scan" />
           </div>
 
-          {/* Ship: the pipeline */}
-          <ol data-panel="ship" className="stacks-panel stacks-pipe" aria-label="Deploy pipeline">
-            {["git push", "checks", "build", "pm2 reload", "200 OK"].map((step, i) => (
-              <li key={step} style={{ "--i": i } as React.CSSProperties}>
-                <CheckCircle2 className="stacks-pipe-check" aria-hidden="true" />
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
+          {/* Ship: the pipeline and its log */}
+          <div data-panel="ship" className="stacks-panel stacks-ship">
+            <ol className="stacks-pipe" aria-label="Deploy pipeline">
+              {["git push", "checks", "build", "pm2 reload", "200 OK"].map((step, i) => (
+                <li key={step} style={{ "--i": i } as React.CSSProperties}>
+                  <CheckCircle2 className="stacks-pipe-check" aria-hidden="true" />
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+            <pre className="stacks-log" data-ui aria-label="Deploy log, sample">
+              <code>
+                {[
+                  ["$", "git push origin main", ""],
+                  ["✓", "checks   lint, 212 tests", "38 s"],
+                  ["✓", "build    next build", "1 m 04 s"],
+                  ["✓", "deploy   pm2 reload api", "0 downtime"],
+                  ["✓", "health   GET /up → 200 OK", "1.9 s"],
+                ].map(([mark, text, time], i) => (
+                  <span key={text} className="stacks-log-line" style={{ "--i": i } as React.CSSProperties}>
+                    <span className={mark === "✓" ? "stacks-log-ok" : "stacks-log-prompt"}>{mark}</span> {text}
+                    {time && <span className="stacks-log-time">{time}</span>}
+                  </span>
+                ))}
+              </code>
+            </pre>
+          </div>
 
           {/* Measure: the monitoring panel */}
           <div data-panel="measure" className="stacks-panel stacks-metrics" data-ui aria-label="Monitoring panel with sample numbers">

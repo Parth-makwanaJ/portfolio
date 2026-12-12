@@ -18,7 +18,7 @@ export function Play() {
     <section id="play" aria-labelledby="play-title" className="pb-(--section-space)">
       <div className="container-page flex flex-col items-center text-center">
         <p className="sticker w-fit">About me</p>
-        <h2 id="play-title" data-reveal className="mt-6 max-w-[14ch] text-h2">
+        <h2 id="play-title" data-reveal className="mt-6 max-w-[12ch] text-h2 md:max-w-none">
           Outside <span className="dim">the terminal.</span>
         </h2>
         <p className="mt-5 max-w-[52ch] text-lead text-fg-muted">
