@@ -1,6 +1,6 @@
 import { PlayLazy } from "@/components/home/PlayLazy";
 import { PlayObject, type PlayThing } from "@/components/home/PlayObject";
-import { apps, playItems } from "@/content/site";
+import { apps, playItems, appBursts } from "@/content/site";
 
 /**
  * Outside the terminal: a board of the apps I use and the things I like. The server renders the
@@ -8,7 +8,7 @@ import { apps, playItems } from "@/content/site";
  * when it comes near the screen (PlayLazy). The lists live in content/site.ts.
  */
 export function Play() {
-  const appThings: PlayThing[] = apps.map((a) => ({ kind: "app", name: a.name, slug: a.slug, image: a.logo ? `/logos/${a.logo}.svg` : null, line: a.line }));
+  const appThings: PlayThing[] = apps.map((a) => ({ kind: "app", name: a.name, slug: a.slug, image: a.logo ? `/logos/${a.logo}.svg` : null, line: a.line, burst: appBursts[a.slug] }));
   const itemThings: PlayThing[] =
     playItems.length > 0
       ? playItems.map((i) => ({ kind: "item", name: i.name, slug: i.slug, image: i.image, line: i.line }))

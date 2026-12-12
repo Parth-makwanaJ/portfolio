@@ -1,22 +1,24 @@
 /**
- * How far the glasses have lifted off the face (0 on the face, 1 gone), set by the scroll
- * runtime and read by the 3D scene: the scene fades its glasses out and turns the bust back to
- * the front as the pre-rendered picture of the same glasses takes over. Both modules load lazily;
- * this tiny one is shared between them.
+ * The scroll lift-off, shared between the scroll runtime (which drives it) and the 3D scene
+ * (which draws it). Both modules load lazily; this tiny one sits between them.
+ *   rise  0 on the face, 1 above the top of the viewport: the real glasses lift off
+ *   fade  0 to 1: the bust fades out
  */
 
-type Listener = (k: number) => void;
+export type LiftState = { rise: number; fade: number };
+
+type Listener = (s: LiftState) => void;
 
 let listener: Listener | null = null;
-let current = 0;
+let current: LiftState = { rise: 0, fade: 0 };
 
 export function onLift(fn: Listener | null) {
   listener = fn;
   fn?.(current);
 }
 
-export function setLift(k: number) {
-  if (k === current) return;
-  current = k;
-  listener?.(k);
+export function setLift(s: LiftState) {
+  if (s.rise === current.rise && s.fade === current.fade) return;
+  current = s;
+  listener?.(s);
 }

@@ -8,10 +8,11 @@
  * free drag. Reduced motion: no movement at all. Loaded only when the board is on screen.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { useReducedMotion } from "@/lib/hooks";
 import { PlayObject, type PlayThing } from "@/components/home/PlayObject";
+import type { BurstLayer } from "@/components/home/play-burst";
 
 const SIZE = 96; // object box
 const GAP = 32; // the auto-layout spacing, shown on the badges
@@ -61,6 +62,9 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
   const [held, setHeld] = useState<string | null>(null); // the object being dragged
   const [open, setOpen] = useState<string | null>(null);
   const [hint, setHint] = useState(true);
+  const [pile, setPile] = useState(0); // pieces on the board from the bursts
+  const burst = useRef<BurstLayer | null>(null);
+  useEffect(() => () => burst.current?.destroy(), []);
   const things = tab === "apps" ? apps : items;
 
   useEffect(() => {
@@ -111,20 +115,34 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
     const y = Math.min(Math.max(d.oy + dy, 0), height - SIZE);
     setDrag((prev) => ({ ...prev, [d.slug]: { x, y, r: (prev[d.slug]?.r ?? 0) + dx * 0.002 } }));
   };
-  const onUp = (e: React.PointerEvent, slug: string) => {
+  const onUp = (e: React.PointerEvent, slug: string, i: number) => {
     const d = dragging.current;
     dragging.current = null;
     setHeld(null);
     if (d && d.moved) return;
     if (e.pointerType === "touch" && e.type === "pointerup") return; // the click event follows
-    surprise(slug);
+    surprise(slug, i);
   };
-  const surprise = useCallback((slug: string) => {
+  const surprise = (slug: string, i: number) => {
     setHint(false);
     setOpen((o) => (o === slug ? null : slug));
     setBounce(slug);
     window.setTimeout(() => setBounce((b) => (b === slug ? null : b)), 700);
-  }, []);
+    // the burst (not with reduced motion: the sticker alone is the surprise)
+    const thing = things[i];
+    const field = ref.current;
+    if (reduced || !thing?.burst || !field) return;
+    const p = pos(i, slug);
+    const origin = { x: p.x + SIZE / 2, y: p.y + SIZE / 2 };
+    const mobile = !free;
+    void import("@/components/home/play-burst").then(({ createBurstLayer }) => {
+      if (!burst.current) {
+        burst.current = createBurstLayer(field, { mobile });
+        burst.current.onChange(setPile);
+      }
+      burst.current.fire(thing.burst!, origin);
+    });
+  };
 
   const badges: { x: number; y: number }[] = [];
   if (auto && free) {
@@ -154,6 +172,11 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
             </button>
           ))}
         </div>
+        {pile > 0 && (
+          <button type="button" className="play-clean sticker sticker-pink" onClick={() => burst.current?.sweep()}>
+            Click to clean up
+          </button>
+        )}
         <label className="sticker play-switch">
           <span className="play-switch-icon" aria-hidden="true" />
           Auto layout
@@ -194,9 +217,9 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
                   aria-label={t.name}
                   aria-expanded={open === t.slug}
                   onPointerDown={(e) => onDown(e, t.slug, i)}
-                  onPointerUp={(e) => onUp(e, t.slug)}
+                  onPointerUp={(e) => onUp(e, t.slug, i)}
                   onClick={() => {
-                    if (!free) surprise(t.slug);
+                    if (!free) surprise(t.slug, i);
                   }}
                 >
                   <PlayObject thing={t} />

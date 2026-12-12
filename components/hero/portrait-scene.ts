@@ -48,6 +48,8 @@ const CAMERA_Z = 2.6;
 const FOV = 26;
 const INTRO_MS = 1700;
 const YAW = (12 * Math.PI) / 180;
+const TILT = (22 * Math.PI) / 180; // the lift-off: how far the glasses tilt back
+const APPROACH = 0.16; // ...and come towards the camera (units; the bust is 1 unit tall)
 const PITCH = (6 * Math.PI) / 180;
 
 type Meta = {
@@ -100,6 +102,7 @@ const fragment = /* glsl */ `
   precision mediump float;
   uniform vec3 uInk;
   uniform vec3 uLight;
+  uniform float uFade;
   varying float vTone;
   varying float vAlpha;
   void main() {
@@ -107,7 +110,7 @@ const fragment = /* glsl */ `
     float d = length(c);
     float a = 1.0 - smoothstep(0.36, 0.5, d);
     if (a < 0.02) discard;
-    gl_FragColor = vec4(mix(uLight, uInk, 0.5 + 0.5 * vTone), a * vAlpha);
+    gl_FragColor = vec4(mix(uLight, uInk, 0.5 + 0.5 * vTone), a * vAlpha * (1.0 - uFade));
   }
 `;
 
@@ -341,6 +344,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     uScatterS: { value: new THREE.Vector2(2.6, 1.8) },
     uInk: { value: INK },
     uLight: { value: LIGHT },
+    uFade: { value: 0 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -379,11 +383,15 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   // the lens centres sit where they were traced on the photo (a little below the nose-bridge
   // landmark), and the frame sits in front of the skin
   glasses.group.position.set(0, -GLASSES.centreBelowBridgePd * pdUnits + (LIFT_MM * mm) / FIT, 9 * mm);
+  const glassesRest = glasses.group.position.clone();
   head.add(glasses.group);
   group.add(head);
 
-  // ---- two placements for the canvas: over the whole page during the intro, then in the box
+  // ---- two placements for the canvas: over the whole page during the intro and the scroll
+  // lift-off (the glasses leave the box), otherwise in the box
   let intro = !opts.skipIntro;
+  let lifted = false;
+  const overPage = () => intro || lifted;
   const placeInBox = () => {
     canvas.style.cssText = "position:absolute;inset:0;";
     container.append(canvas);
@@ -401,7 +409,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     const bh = Math.round(r.height);
     if (!bw || !bh) return;
     camera.aspect = bw / bh;
-    if (intro) {
+    if (overPage()) {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       renderer.setSize(vw, vh, false);
@@ -417,7 +425,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     camera.updateProjectionMatrix();
     uniforms.uScale.value = (bh / 640) * renderer.getPixelRatio();
   };
-  if (intro) placeOverPage();
+  if (overPage()) placeOverPage();
   else placeInBox();
   resize();
   const ro = new ResizeObserver(() => {
@@ -426,7 +434,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   });
   ro.observe(container);
   const onWindowResize = () => {
-    if (intro) resize();
+    if (overPage()) resize();
   };
   window.addEventListener("resize", onWindowResize);
 
@@ -453,13 +461,52 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     document.addEventListener("pointerleave", onLeave);
   }
 
-  // ---- the scroll lift: the glasses fade out (the page's picture of them takes over) and the
-  // bust turns back to the front as it starts
+  // ---- the scroll lift-off (lib/motion/portrait-bridge): the real glasses rise straight up off
+  // the eyes, tilt back a little and come towards the camera until they are above the viewport;
+  // the dots fade. The canvas covers the page meanwhile so they can leave the box. The bust turns
+  // back to the front as it starts. Phones: the glasses also fade as they rise.
   let lift = 0;
-  onLift((k) => {
-    lift = k;
-    glasses.fade(k);
-  });
+  /** the rise, in world units, that puts the glasses above the top of the viewport */
+  const riseFor = (r: number) => {
+    const box = container.getBoundingClientRect();
+    const px = box.top + (sprite.y + sprite.h) * box.height + 48; // from the frame's bottom edge to the top, plus a margin
+    const u = unitsAcrossBox / Math.max(1, box.height);
+    return (px * u * (CAMERA_Z - (glassesRest.z + APPROACH))) / CAMERA_Z * r;
+  };
+
+  // where the picture on the frame lands in the box at rest (fractions of its width and height;
+  // scripts/write-glasses-sprite.mjs reads it from window.__portrait)
+  const sprite = (() => {
+    head.updateMatrixWorld(true);
+    const cam = new THREE.PerspectiveCamera(FOV, container.clientWidth / container.clientHeight, 0.5, 10);
+    cam.position.copy(camera.position);
+    cam.updateMatrixWorld(true);
+    const box = new THREE.Box2();
+    const pos = glasses.face.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(glasses.face.matrixWorld).project(cam);
+      box.expandByPoint(new THREE.Vector2((v.x + 1) / 2, (1 - v.y) / 2));
+    }
+    return { x: box.min.x, y: box.min.y, w: box.max.x - box.min.x, h: box.max.y - box.min.y };
+  })();
+  /** the frame's box on screen right now, in viewport pixels (scripts/check-glasses-path.mjs) */
+  const screenRect = () => {
+    const r = container.getBoundingClientRect();
+    const full = overPage();
+    const W = full ? window.innerWidth : r.width;
+    const H = full ? window.innerHeight : r.height;
+    const ox = full ? 0 : r.left;
+    const oy = full ? 0 : r.top;
+    const box = new THREE.Box2();
+    const pos = glasses.face.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(glasses.face.matrixWorld).project(camera);
+      box.expandByPoint(new THREE.Vector2(ox + ((v.x + 1) / 2) * W, oy + ((1 - v.y) / 2) * H));
+    }
+    return { left: box.min.x, top: box.min.y, right: box.max.x, bottom: box.max.y };
+  };
 
   // ---- loop
   const timer = new THREE.Timer();
@@ -493,9 +540,12 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
       free.y = Math.sin(t * 0.4) * YAW * 0.6;
       free.x = Math.sin(t * 0.27) * PITCH * 0.5;
     }
-    // the turn is scaled down by the lift, so the glasses face the front as they hand over
+    // the turn is scaled down by the lift, so the glasses rise straight
     group.rotation.y = free.y * (1 - lift);
     group.rotation.x = free.x * (1 - lift);
+    const bump = Math.sin(Math.PI * Math.min(1, lift / 0.8)); // the tilt: none, back, none again near the top
+    glasses.group.position.set(glassesRest.x, glassesRest.y + riseFor(lift), glassesRest.z + APPROACH * Math.min(1, lift / 0.6));
+    glasses.group.rotation.x = -TILT * bump;
     renderer.render(scene, camera);
     if (!live) {
       live = true;
@@ -523,23 +573,31 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   document.addEventListener("visibilitychange", onVisibility);
   run();
 
-  // for checks in a browser: draw calls, point count, and where the picture on the frame lands in
-  // the box at rest (fractions of its width and height; scripts/write-glasses-sprite.mjs)
-  const sprite = (() => {
-    head.updateMatrixWorld(true);
-    const cam = new THREE.PerspectiveCamera(FOV, container.clientWidth / container.clientHeight, 0.5, 10);
-    cam.position.copy(camera.position);
-    cam.updateMatrixWorld(true);
-    const box = new THREE.Box2();
-    const pos = glasses.face.geometry.getAttribute("position") as THREE.BufferAttribute;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(glasses.face.matrixWorld).project(cam);
-      box.expandByPoint(new THREE.Vector2((v.x + 1) / 2, (1 - v.y) / 2));
+  onLift((st) => {
+    lift = st.rise;
+    uniforms.uFade.value = st.fade;
+    if (opts.phone) glasses.fade(st.rise);
+    const over = st.rise > 0 || st.fade > 0;
+    if (over !== lifted && !intro) {
+      lifted = over;
+      if (over) placeOverPage();
+      else placeInBox();
+      resize();
     }
-    return { x: box.min.x, y: box.min.y, w: box.max.x - box.min.x, h: box.max.y - box.min.y };
-  })();
-  Object.assign(window, { __portrait: { renderer, count, sprite } });
+    if (!running) renderer.render(scene, camera);
+  });
+
+  // for checks in a browser: draw calls, point count, the sprite box, and the live state of the
+  // glasses and the bust (scripts/check-glasses-path.mjs)
+  Object.assign(window, {
+    __portrait: {
+      renderer,
+      count,
+      sprite,
+      glasses: () => ({ visible: live && glasses.group.visible, opacity: opts.phone ? 1 - lift : 1, rect: screenRect() }),
+      bust: () => (live ? 1 - uniforms.uFade.value : 0),
+    },
+  });
 
   return () => {
     stop();

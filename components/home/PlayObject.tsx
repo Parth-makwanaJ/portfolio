@@ -4,7 +4,9 @@
  * interactive board (client), so both draw the same thing.
  */
 
-export type PlayThing = { kind: "app" | "item"; name: string; slug: string; image: string | null; line: string | null; todo?: boolean };
+import type { AppBurst } from "@/content/site";
+
+export type PlayThing = { kind: "app" | "item"; name: string; slug: string; image: string | null; line: string | null; todo?: boolean; burst?: AppBurst };
 
 export function PlayObject({ thing }: { thing: PlayThing }) {
   if (thing.todo) {

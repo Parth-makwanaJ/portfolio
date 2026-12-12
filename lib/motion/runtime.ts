@@ -191,19 +191,18 @@ function stacks() {
 /* ------------------------------------------------------------------ hero: the glasses lift off */
 
 /**
- * Two scrubbed scenes, and nothing in them ever covers text (scripts/check-glasses-path.mjs).
+ * Two scrubbed scenes, one pair of glasses at every scroll position, and nothing in them ever
+ * covers text (scripts/check-glasses-path.mjs).
  *
- * 1. The lift-off, inside the hero's own scroll: once the bust is fully in view the hero is
- *    pinned for 90% of a viewport. The live scene fades its glasses out in place while the
- *    picture of them fades in (portrait-bridge; a cross-fade, never a jump), the picture lifts
- *    off the face with a shadow growing under it, the bust blurs and fades away, the stickers
- *    go, then the glasses rise a little and fade out, never higher than the buttons above the bust. The pin ends with nothing
- *    left to see, before the next section's text can enter.
- * 2. The landing: when "Many stacks, one job" comes on screen the glasses fade in just above
- *    their slot, in the empty space between the sections, and settle into it as the section
- *    pins; then the slot's own picture shows and the flying one is hidden.
- *
- * The code words behind the hero drift with the scroll at their own rates.
+ * 1. The lift-off, inside the hero's own scroll: once the bust is fully in view the hero is pinned
+ *    for 1.1 viewports. The real 3D glasses rise straight up off the eyes (portrait-bridge; the
+ *    scene puts its canvas over the page meanwhile), the shadow on the face shrinks and fades, the
+ *    headline, buttons and stickers go before the glasses reach them, the header slides away, the
+ *    bust fades, and the glasses leave through the top of the viewport. Without the live scene
+ *    (no WebGL yet) the picture of the glasses makes the same move.
+ * 2. The landing: when "Many stacks, one job" pins, the picture of the glasses enters from the
+ *    top of the viewport and descends into its slot by the heading; the handoff happens while
+ *    nothing is on screen. Phones: the slot fades in as the heading arrives.
  */
 function heroLift() {
   const hero = document.querySelector<HTMLElement>("[data-hero]");
@@ -213,8 +212,10 @@ function heroLift() {
   const shadow = wrap?.querySelector<HTMLElement>("[data-hero-shadow]");
   const slot = document.querySelector<HTMLElement>("[data-glasses-land]");
   const stacks = document.querySelector<HTMLElement>("[data-stacks]");
+  const header = document.querySelector<HTMLElement>("body > header, header");
   if (!hero || !wrap || !view || !glasses || !shadow || !slot || !stacks || reduced()) return;
   const stickers = wrap.querySelectorAll<HTMLElement>(".portrait-sticker, .hero-note");
+  const copy = Array.from(hero.querySelectorAll<HTMLElement>(":scope > h1, :scope > p, :scope > div:not([data-portrait-wrap])"));
   const words = Array.from(hero.querySelectorAll<HTMLElement>("[data-word]")).map((el) => ({ el, f: Number(el.dataset.drift) || 0 }));
 
   const clamp = (t: number) => Math.min(1, Math.max(0, t));
@@ -224,7 +225,7 @@ function heroLift() {
   };
 
   // the picture's place at rest, relative to the hero (the hero is what gets pinned)
-  const rest = { x: 0, y: 0, w: 1, copy: 0 };
+  const rest = { x: 0, y: 0, w: 1 };
   const restWidth = glasses.style.width; // its width in the box (a percentage), set by the markup
   const measure = () => {
     delete glasses.dataset.flying;
@@ -234,9 +235,8 @@ function heroLift() {
     rest.x = r.left - h.left;
     rest.y = r.top - h.top;
     rest.w = r.width;
-    // the lowest text above the bust (the buttons): the glasses never rise over it
-    rest.copy = Math.max(...Array.from(hero.querySelectorAll<HTMLElement>("h1, p, a")).filter((el) => !wrap.contains(el)).map((el) => el.getBoundingClientRect().bottom - h.top));
   };
+  const picH = () => (rest.w * 171) / 480;
   const isLive = () => !!wrap.querySelector(".portrait[data-live]");
   // The flying picture is position: fixed, but the pin gives the hero a transform (even an identity
   // one, and translate(0, pinDistance) once the pin is over), which makes the hero its containing
@@ -246,45 +246,53 @@ function heroLift() {
     const r = hero.getBoundingClientRect();
     return { left: r.left, top: r.top };
   };
+  const hidePicture = () => {
+    delete glasses.dataset.flying;
+    gsap.set(glasses, { clearProps: "transform,opacity,visibility", width: restWidth });
+  };
 
   gsap.set(slot, { opacity: 0 });
   let liftQ = 0;
   const lift = (q: number) => {
     liftQ = q;
     if (q <= 0) {
-      setLift(0);
-      delete glasses.dataset.flying;
-      gsap.set(glasses, { clearProps: "transform,opacity,visibility", width: restWidth });
-      gsap.set([view, shadow, ...stickers], { clearProps: "opacity,transform,filter" });
+      setLift({ rise: 0, fade: 0 });
+      hidePicture();
+      gsap.set([view, shadow, ...stickers, ...copy], { clearProps: "opacity,transform,filter" });
+      if (header) gsap.set(header, { clearProps: "transform" });
       return;
     }
-    const vh = window.innerHeight;
+    const rise = smooth(q / 0.85);
+    const fade = smooth((q - 0.45) / 0.3);
+    const gone = smooth((q - 0.02) / 0.12); // the headline, text and buttons, before the glasses get there
+    const sh = 1 - smooth(q / 0.3);
+    gsap.set(copy, { opacity: 1 - gone, y: -24 * gone });
+    gsap.set(stickers, { opacity: 1 - smooth((q - 0.02) / 0.15) });
+    gsap.set(shadow, { opacity: sh, scale: 0.55 + 0.45 * sh });
+    if (header) gsap.set(header, { yPercent: -120 * smooth((q - 0.38) / 0.2) });
+    if (isLive()) {
+      // the real glasses make the move; the picture stays out of it
+      setLift({ rise, fade });
+      gsap.set(glasses, { opacity: 0, visibility: "hidden" });
+      gsap.set(view, { clearProps: "opacity,filter" });
+      return;
+    }
+    setLift({ rise: 0, fade: 0 });
     const h = hero.getBoundingClientRect();
-    const faceY = h.top + rest.y; // where the glasses sit on the face (viewport)
-    const k = Math.min(1, q / 0.08);
-    setLift(k);
-    const hold = smooth(q / 0.4);
-    const rise = smooth((q - 0.5) / 0.3);
-    const fadeOut = smooth((q - 0.5) / 0.22);
-    const limit = h.top + rest.copy + 12; // no higher than this: the buttons sit just above
-    const yHold = Math.max(limit, faceY - vh * 0.22);
-    const y = Math.max(limit, yHold - rise * vh * 0.25);
-    const opacity = (isLive() ? k : 1) * (1 - fadeOut);
     const fr = frame();
+    const faceY = h.top + rest.y;
+    const y = faceY - rise * (faceY + picH() + 48);
     glasses.dataset.flying = "";
-    gsap.set(glasses, { width: rest.w, x: h.left + rest.x - fr.left, y: y - fr.top, scale: 1, opacity, visibility: opacity > 0.01 ? "visible" : "hidden" });
-    const f = smooth((q - 0.05) / 0.3);
-    const gone = smooth((q - 0.3) / 0.22);
-    gsap.set(view, { opacity: (1 - 0.6 * f) * (1 - gone), filter: `blur(${(3 * f).toFixed(2)}px)` });
-    gsap.set(stickers, { opacity: 1 - smooth((q - 0.02) / 0.2) });
-    const sh = hold * (1 - smooth((q - 0.25) / 0.2));
-    gsap.set(shadow, { opacity: sh, scale: 1 + 0.35 * hold });
+    gsap.set(glasses, { width: rest.w, x: h.left + rest.x - fr.left, y: y - fr.top, scale: 1, opacity: 1, visibility: rise < 0.999 ? "visible" : "hidden" });
+    gsap.set(view, { opacity: 1 - fade, filter: `blur(${(3 * fade).toFixed(2)}px)` });
   };
 
   let landed = false;
+  /** t below 0: before the landing (nothing shown); 0 at the top edge; 1 in the slot */
   const land = (t: number) => {
-    if (t <= 0) {
-      if (liftQ >= 0.999) gsap.set(glasses, { visibility: "hidden", opacity: 0 });
+    if (t < 0) {
+      // not while the lift-off is using the picture
+      if (liftQ <= 0 || liftQ >= 0.999 || isLive()) hidePicture();
       if (landed) {
         landed = false;
         gsap.set(slot, { opacity: 0 });
@@ -292,17 +300,13 @@ function heroLift() {
       return;
     }
     const s = slot.getBoundingClientRect();
-    // the empty space above the heading: the previous section's bottom padding
-    const prev = stacks.closest("section")?.previousElementSibling;
-    const gap = Math.max(40, (prev ? parseFloat(getComputedStyle(prev).paddingBottom) : 100) - 12);
-    const scale = s.width / rest.w;
-    const picH = (rest.w * 171) / 480;
-    const drop = smooth(t);
-    const y = s.top - (gap - picH * scale) * (1 - drop);
-    const now = t >= 0.999;
     const fr = frame();
+    const scale = s.width / rest.w;
+    const h = picH() * scale;
+    const y = -h - 12 + (s.top + h + 12) * smooth(t);
+    const now = t >= 0.999;
     glasses.dataset.flying = "";
-    gsap.set(glasses, { width: rest.w, x: s.left - fr.left, y: y - fr.top, scale, opacity: smooth(t / 0.3), visibility: now ? "hidden" : "visible" });
+    gsap.set(glasses, { width: rest.w, x: s.left - fr.left, y: y - fr.top, scale, opacity: 1, visibility: now ? "hidden" : "visible" });
     if (now !== landed) {
       landed = now;
       gsap.set(slot, { opacity: now ? 1 : 0 });
@@ -313,7 +317,7 @@ function heroLift() {
     trigger: hero,
     // from the moment the bust is fully in view (at the top of the page on a desktop)
     start: () => `top ${Math.round(hero.getBoundingClientRect().top - Math.max(0, wrap.getBoundingClientRect().bottom + 8 - window.innerHeight))}px`,
-    end: () => `+=${Math.round(window.innerHeight * 0.9)}`,
+    end: () => `+=${Math.round(window.innerHeight * 1.1)}`,
     pin: true,
     pinSpacing: true,
     anticipatePin: 1,
@@ -328,14 +332,31 @@ function heroLift() {
     },
     onUpdate: (self) => lift(self.progress),
   });
-  ScrollTrigger.create({
-    trigger: stacks,
-    start: "top bottom",
-    end: "top 12%",
-    scrub: true,
-    invalidateOnRefresh: true,
-    onRefresh: (self) => land(self.progress),
-    onUpdate: (self) => land(self.progress),
+  const mm = gsap.matchMedia();
+  mm.add("(min-width: 48rem)", () => {
+    // the descent: over the first stretch of the Stacks pin (stacks() pins the section at 12%)
+    const st = ScrollTrigger.create({
+      trigger: stacks,
+      start: "top 12%",
+      end: () => `+=${Math.round(window.innerHeight * 0.3)}`,
+      scrub: true,
+      invalidateOnRefresh: true,
+      onRefresh: (self) => land(self.isActive || self.progress > 0 ? self.progress : -1),
+      onUpdate: (self) => land(self.progress),
+      onLeaveBack: () => land(-1),
+    });
+    return () => st.kill();
+  });
+  mm.add("(max-width: 47.99rem)", () => {
+    const st = ScrollTrigger.create({
+      trigger: slot,
+      start: "top 88%",
+      end: "top 70%",
+      scrub: true,
+      onUpdate: (self) => gsap.set(slot, { opacity: self.progress }),
+      onRefresh: (self) => gsap.set(slot, { opacity: self.progress }),
+    });
+    return () => st.kill();
   });
   ScrollTrigger.create({
     trigger: hero,

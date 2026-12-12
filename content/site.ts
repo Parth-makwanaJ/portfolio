@@ -861,6 +861,28 @@ export const apps: App[] = [
   { name: "PM2", slug: "pm2", logo: "pm2", line: null },
 ];
 
+/**
+ * What bursts out of an app's tile on the play board when it is clicked: a few small shapes in
+ * the app's colour and a handful of one-line stickers. Edit the lines freely; the shape names
+ * are drawn in components/home/play-burst.ts.
+ */
+export type BurstShape = "asterisk" | "square" | "cloud" | "sparkline" | "bag" | "spark" | "hexagon" | "dots" | "lines" | "cube" | "row" | "dot";
+export type AppBurst = { shape: BurstShape; colour: string; colour2?: string; lines: string[] };
+export const appBursts: Record<string, AppBurst> = {
+  claude: { shape: "asterisk", colour: "#d97757", lines: ["thinking…", "prompt ok", "shipped"] },
+  github: { shape: "square", colour: "#39d353", lines: ["merged", "+1 commit", "PR approved"] },
+  aws: { shape: "cloud", colour: "#ff9900", lines: ["deployed", "ap-south-1"] },
+  grafana: { shape: "sparkline", colour: "#f46800", lines: ["p95 ↓", "all green"] },
+  shopify: { shape: "bag", colour: "#95bf47", lines: ["order placed", "paid ₹"] },
+  laravel: { shape: "spark", colour: "#ff2d20", lines: ["php artisan migrate", "migrated"] },
+  nodejs: { shape: "hexagon", colour: "#5fa04e", lines: ["npm i", "200 OK"] },
+  python: { shape: "dots", colour: "#3776ab", colour2: "#ffd43b", lines: ["import this", "pip install"] },
+  go: { shape: "lines", colour: "#00add8", lines: ["go run .", "built"] },
+  redis: { shape: "cube", colour: "#ff4438", lines: ["cache hit", "0.2 ms"] },
+  mysql: { shape: "row", colour: "#00758f", lines: ["SELECT *", "1 row", "indexed"] },
+  pm2: { shape: "dot", colour: "#2b037a", colour2: "#1f3dff", lines: ["online", "reload ✓", "0 restarts"] },
+};
+
 export type PlayItem = { name: string; slug: string; image: string | null; line: string | null };
 /**
  * The things on the play board. TODO: drop photos of your things into reference/items/ and run
