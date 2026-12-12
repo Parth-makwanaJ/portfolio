@@ -1,7 +1,9 @@
 import { Hero } from "@/components/home/Hero";
 import { Statement } from "@/components/home/Statement";
 import { Services } from "@/components/home/Services";
-import { Process } from "@/components/home/Process";
+import { Stacks } from "@/components/home/Stacks";
+import { Growth } from "@/components/home/Growth";
+import { Play } from "@/components/home/Play";
 import { SelectedWork } from "@/components/home/SelectedWork";
 import { Numbers } from "@/components/home/Numbers";
 import { Testimonials } from "@/components/home/Testimonials";
@@ -13,10 +15,10 @@ import { pageMetadata } from "@/lib/seo";
 import { personSchema, professionalServiceSchema, websiteSchema } from "@/lib/schema";
 
 export const metadata = pageMetadata({
-  title: "Parth Makwana | Shopify and Laravel developer, Ahmedabad",
+  title: "Parth Makwana | Backend developer and tech lead, Ahmedabad",
   absoluteTitle: true,
   description:
-    "I build fast Shopify stores and Laravel and Node.js backends, and fix slow sites. Developer and tech lead in Ahmedabad, India, open to freelance work.",
+    "I build solid backends, AI tools and fast websites. Backend developer and tech lead in Ahmedabad, India: Laravel, Node.js, AI, AWS and Shopify. Taking on new freelance projects.",
   path: "/",
 });
 
@@ -28,10 +30,12 @@ export default function Home() {
       <Hero />
       <Statement />
       <Services />
-      <Process />
+      <Stacks />
       <SelectedWork />
+      <Growth />
       <Numbers />
       {testimonials.length > 0 && <Testimonials />}
+      <Play />
       {faqs.length > 0 && <Faq items={faqs} />}
       <FinalCta />
       <JsonLd data={[websiteSchema(), personSchema(), professionalServiceSchema()]} />

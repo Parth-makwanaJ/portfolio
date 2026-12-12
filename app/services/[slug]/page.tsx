@@ -80,7 +80,7 @@ export default async function ServicePage({ params }: Props) {
             <ul className="container-page mt-12 grid grid-cols-1 gap-x-(--grid-gap) gap-y-16 md:mt-16 md:grid-cols-2">
               {related.map((p) => (
                 <li key={p.slug}>
-                  <ProjectCard project={p} sizes="(min-width: 768px) 45vw, 100vw" />
+                  <ProjectCard project={p} sizes="(min-width: 1312px) 600px, (min-width: 768px) 45vw, 100vw" />
                 </li>
               ))}
             </ul>

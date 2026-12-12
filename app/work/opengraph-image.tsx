@@ -1,9 +1,9 @@
 import { ogContentType, ogSize, renderOg } from "@/lib/og";
 
-export const alt = "Work by Parth Makwana: Shopify stores, backends and web apps";
+export const alt = "Work by Parth Makwana: backends, AI tools, SaaS platforms and Shopify stores";
 export const size = ogSize;
 export const contentType = ogContentType;
 
 export default function Image() {
-  return renderOg({ eyebrow: "Work", title: "Shopify stores, backends and web apps." });
+  return renderOg({ eyebrow: "Work", title: "Backends, AI tools, SaaS and Shopify stores." });
 }

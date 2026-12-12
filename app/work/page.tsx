@@ -6,12 +6,12 @@ import { FinalCta } from "@/components/home/FinalCta";
 import { projects, type ProjectCategory } from "@/content/site";
 
 export const metadata = pageMetadata({
-  title: "Work: Shopify stores, backends and web apps",
-  description: "Shopify stores, Laravel and Node.js backends and web apps by Parth Makwana, with what each client needed and what was built.",
+  title: "Work: backends, AI tools, SaaS platforms and Shopify stores",
+  description: "Laravel and Node.js backends, AI tools, SaaS platforms and Shopify stores by Parth Makwana, with what each client needed and what was built.",
   path: "/work",
 });
 
-const categories: ProjectCategory[] = ["Shopify", "Backend & APIs", "Web apps"];
+const categories: ProjectCategory[] = ["Backend", "AI", "Shopify", "SaaS"];
 
 export default function WorkPage() {
   return (

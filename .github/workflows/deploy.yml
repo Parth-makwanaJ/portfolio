@@ -18,8 +18,4 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             cd /home/parth/portfolio
-            git pull origin main
-            npm install
-            npm run build
-            pm2 restart portfolio
-            pm2 reload portfolio
+            bash deploy.sh

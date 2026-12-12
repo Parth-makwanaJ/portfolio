@@ -55,6 +55,7 @@ export default async function CaseStudy({ params }: Props) {
         </ul>
       ),
     },
+    { k: "Role", v: project.role },
     { k: "Stack", v: project.stack.join(", ") },
     ...(project.engagement ? [{ k: "Context", v: project.engagement }] : []),
     ...(project.live && host
@@ -95,7 +96,7 @@ export default async function CaseStudy({ params }: Props) {
           {project.video ? (
             <VideoShowcase mp4={project.video.mp4} webm={project.video.webm} poster={project.video.poster} label={project.video.label} />
           ) : (
-            <ProjectFrame image={project.image} sizes="(min-width: 1472px) 1376px, 100vw" preload />
+            <ProjectFrame image={project.image} title={project.name} stack={project.stack} host={host} sizes="(min-width: 1472px) 1376px, 100vw" preload={project.image !== null} />
           )}
         </div>
 
@@ -104,9 +105,9 @@ export default async function CaseStudy({ params }: Props) {
           <aside aria-label="Project details" className="col-span-4 md:col-span-4">
             <dl className="border-t border-rule text-small md:sticky md:top-24">
               {details.map((row) => (
-                <div key={row.k} className="grid grid-cols-[6.5rem_1fr] gap-4 border-b border-rule py-4">
+                <div key={row.k} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 border-b border-rule py-4">
                   <dt className="text-fg-muted">{row.k}</dt>
-                  <dd>{row.v}</dd>
+                  <dd className="min-w-0 [overflow-wrap:anywhere]">{row.v}</dd>
                 </div>
               ))}
             </dl>
@@ -164,7 +165,7 @@ export default async function CaseStudy({ params }: Props) {
           </div>
           <div className="col-span-4 md:col-span-7 md:col-start-6">
             <p className="sticker w-fit">Next project</p>
-            <ProjectCard project={next} sizes="(min-width: 768px) 55vw, 100vw" className="mt-5" />
+            <ProjectCard project={next} sizes="(min-width: 1312px) 720px, (min-width: 768px) 55vw, 100vw" className="mt-5" />
           </div>
         </nav>
       </article>
@@ -179,7 +180,7 @@ export default async function CaseStudy({ params }: Props) {
           headline: `${project.name}: ${project.category} case study`,
           description: project.summary,
           url: `${site.url}/work/${project.slug}`,
-          image: imageUrl(project.image),
+          ...(project.image ? { image: imageUrl(project.image) } : {}),
           keywords: project.stack.join(", "),
           creator: { "@type": "Person", name: profile.name, url: site.url },
           ...(project.live ? { sameAs: project.live } : {}),

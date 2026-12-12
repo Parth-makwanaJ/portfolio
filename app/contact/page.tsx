@@ -6,7 +6,7 @@ import { publicLinks } from "@/lib/env";
 
 export const metadata = pageMetadata({
   title: "Contact: start a project",
-  description: "Tell Parth Makwana about your Shopify store, backend, speed or SEO project by email, WhatsApp or the contact form.",
+  description: "Tell Parth Makwana about your backend, AI, cloud, Shopify, speed or SEO project by email, WhatsApp or the contact form.",
   path: "/contact",
 });
 

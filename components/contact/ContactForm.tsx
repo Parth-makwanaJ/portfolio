@@ -170,7 +170,7 @@ export function ContactForm({ projectTypes, budgets }: { projectTypes: string[];
       <button
         type="submit"
         disabled={pending}
-        className="group btn btn-primary h-14 w-full gap-4 px-7 text-base disabled:opacity-60 sm:w-auto"
+        className="group btn btn-primary min-h-14 w-full gap-4 px-7 text-base disabled:opacity-60 sm:w-auto"
       >
         {pending ? "Sending…" : "Send message"}
         <ArrowRight className="size-4" aria-hidden="true" />

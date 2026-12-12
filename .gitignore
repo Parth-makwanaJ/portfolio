@@ -46,3 +46,7 @@ PORTFOLIO_UPGRADE_PROMPT.md
 
 # design skill working files
 .taste-skill/
+
+/reference
+# GFPGAN/facexlib weights downloaded next to the portrait script
+/gfpgan/

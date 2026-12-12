@@ -1,30 +1,46 @@
 # Parth Makwana
 
-> Parth Makwana is a developer and tech lead in Ahmedabad, India, taking on freelance projects. He builds Shopify stores and Laravel and Node.js backends, and makes slow sites fast.
+> Parth Makwana is a backend developer and tech lead in Ahmedabad, India, taking on new freelance projects. He builds solid backends (Laravel, Node.js), AI tools and features, cloud deployments on AWS with Grafana monitoring, and fast Shopify stores and websites.
 
 Contact: parthmakwan02@gmail.com
 Location: Ahmedabad, Gujarat, India
 
 ## Services
 
-- [Shopify development](https://parthdev.co.in/services/shopify-development): new store builds and rebuilds on a custom theme, custom sections, payment gateways, shipping automation (for example Shiprocket), ongoing maintenance.
 - [Backend and API development](https://parthdev.co.in/services/backend-api-development): REST APIs for web and mobile apps, admin dashboards, payment services, Firebase notifications, Redis caching and database tuning. Laravel, Node.js, PHP, MySQL, SQL Server.
+- [AI integration](https://parthdev.co.in/services/ai-integration): LLM features inside real products, content tools, prompt pipelines with structured output, Hugging Face models, Python ML jobs.
+- [Cloud and monitoring](https://parthdev.co.in/services/cloud-monitoring): AWS and DigitalOcean deployment, PM2 and Redis, Grafana dashboards for uptime, latency and errors, alerts and backups.
+- [Shopify development](https://parthdev.co.in/services/shopify-development): new store builds and rebuilds on a custom theme, custom sections, payment gateways, shipping automation (for example Shiprocket), ongoing maintenance.
 - [Speed and Core Web Vitals](https://parthdev.co.in/services/speed-core-web-vitals): audits of LCP, INP and CLS, image optimisation, server-side caching, database query tuning, before and after report.
 - [SEO audits](https://parthdev.co.in/services/seo-audits): crawling and indexing, titles and headings, structured data, Core Web Vitals, a prioritised fix list.
 
 ## Selected work
 
 - [Sandesh](https://parthdev.co.in/work/sandesh): news CMS and APIs for a large Gujarati news site (Laravel, Node.js, MySQL).
-- [Matrubharti](https://parthdev.co.in/work/matrubharti): backend APIs and payment services for a story and book publishing app (Node.js, Laravel, Redis).
-- [Crystal World](https://parthdev.co.in/work/crystal-world): Shopify store built from scratch with payments and Shiprocket delivery automation.
-- [Champions Cricket Club](https://parthdev.co.in/work/champions-cricket-club): Laravel club management system for players, subscriptions, events and venues.
-- [All projects](https://parthdev.co.in/work)
+- [Matrubharti](https://parthdev.co.in/work/matrubharti): APIs, payment microservices and admin dashboard for a story and book publishing app (Node.js, Laravel, Redis, DigitalOcean Spaces).
+- [Pragati Finance](https://parthdev.co.in/work/pragati-finance): financial management platform with interest, brokerage and transaction tracking (Node.js).
+- [Keyword Generator](https://parthdev.co.in/work/keyword-generator): SEO tool that extracts keywords from any content with a Hugging Face language model (Python).
+- [All projects](https://parthdev.co.in/work): 17 projects across backends, AI, SaaS platforms and Shopify stores.
+
+## Skills
+
+- Languages: PHP, JavaScript, TypeScript, Python, Go
+- Frameworks: Laravel, Node.js, Next.js, CodeIgniter, React
+- Databases: MySQL, SQL Server, Supabase, MongoDB
+- Infra and tools: AWS, Grafana (monitoring), Redis, Firebase, DigitalOcean, Vercel, PM2
+- Platforms: Shopify, Framer
+- AI: LLM integration, prompt engineering, Hugging Face, Python ML
+
+## Experience
+
+- Sandesh Digital, Backend Developer, 2025 to present.
+- NicheTech Computer Solutions, Backend Developer and Team Lead, 2023 to present: led a developer team with code reviews and delivery for 10+ client platforms, CodeIgniter to Node.js migrations, Redis caching, WebP and database tuning, Firebase, DigitalOcean Spaces and payment gateway integrations.
 
 ## Pages
 
 - [Home](https://parthdev.co.in/)
 - [Services](https://parthdev.co.in/services)
 - [Work](https://parthdev.co.in/work)
-- [About](https://parthdev.co.in/about): experience, awards, resume
+- [About](https://parthdev.co.in/about): experience, awards, education, resume
 - [Contact](https://parthdev.co.in/contact)
 - [Resume (PDF)](https://parthdev.co.in/parth-makwana-resume.pdf)

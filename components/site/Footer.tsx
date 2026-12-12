@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BackToTop } from "@/components/site/BackToTop";
+import { FooterName } from "@/components/site/FooterName";
 import { LocalTime } from "@/components/site/LocalTime";
 import { contact, profile, socials } from "@/content/site";
 import { publicLinks } from "@/lib/env";
@@ -58,28 +59,27 @@ export function Footer() {
           <BackToTop className={sticker} />
         </div>
 
-        <p
-          aria-hidden="true"
-          className="mt-10 -mb-[0.12em] overflow-hidden font-display text-mega font-extrabold whitespace-nowrap md:mt-14"
-        >
-          {profile.name}
-        </p>
+        {/* The name at exactly the container's width, one letter per tspan (hover springs them up).
+            SVG text stretched to the viewBox (textLength) fits at every width, with any font scaling
+            and before the display face loads. The viewBox ratio is the name's natural width / font
+            size in Bricolage 800 (6.4). */}
+        <FooterName name={profile.name} className="footer-name mt-10 md:mt-14" />
       </div>
 
       <div className="border-t border-white/25">
-        <div className="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-5 text-small text-white/80">
-          <p>
+        <div className="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-small text-white/80">
+          <p className="py-2">
             © {year} {profile.name}
           </p>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-x-5 gap-y-2">
-              <li><Link href="/services" className="hover:text-white">Services</Link></li>
-              <li><Link href="/work" className="hover:text-white">Work</Link></li>
-              <li><Link href="/about" className="hover:text-white">About</Link></li>
-              <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
+              <li><Link href="/services" className="inline-flex min-h-11 items-center hover:text-white">Services</Link></li>
+              <li><Link href="/work" className="inline-flex min-h-11 items-center hover:text-white">Work</Link></li>
+              <li><Link href="/about" className="inline-flex min-h-11 items-center hover:text-white">About</Link></li>
+              <li><Link href="/contact" className="inline-flex min-h-11 items-center hover:text-white">Contact</Link></li>
             </ul>
           </nav>
-          <p>Shopify · Laravel · Node.js · Speed · SEO</p>
+          <p className="font-mono text-[0.78rem]">♥ Designed &amp; coded in {profile.location.city}</p>
         </div>
       </div>
     </footer>

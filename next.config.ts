@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // deploy.sh builds into a separate folder and swaps it in only when the build succeeds, so a
+  // failed build never touches the running site. `next start` keeps the default.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   experimental: {
     // radix-ui is one barrel that re-exports every primitive; load only what is used.
     optimizePackageImports: ["radix-ui"],

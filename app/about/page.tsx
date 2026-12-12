@@ -1,18 +1,17 @@
 import { pageMetadata } from "@/lib/seo";
-import Image from "next/image";
 import { Download } from "lucide-react";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { SectionHeader } from "@/components/SectionHeader";
 import { FinalCta } from "@/components/home/FinalCta";
 import { JsonLd } from "@/components/site/JsonLd";
-import { awards, experience, profile, stats } from "@/content/site";
+import { awards, education, experience, profile, stats, techStack } from "@/content/site";
 import { personSchema } from "@/lib/schema";
 
 export const metadata = pageMetadata({
   title: "About Parth Makwana, developer in Ahmedabad",
   absoluteTitle: true,
   description:
-    "Parth Makwana is a developer and tech lead in Ahmedabad, India. Experience, awards and resume for Shopify, Laravel and Node.js work.",
+    "Parth Makwana is a backend developer and tech lead in Ahmedabad, India. Experience, awards, education and resume: Laravel, Node.js, AI, AWS and Shopify.",
   path: "/about",
   type: "profile",
 });
@@ -37,22 +36,35 @@ export default function AboutPage() {
               <p key={p}>{p}</p>
             ))}
           </div>
-          <a href={profile.resume} download className="btn btn-ghost mt-10 h-14 px-7 text-base">
+          <a href={profile.resume} download className="btn btn-ghost mt-10 min-h-14 px-7 text-base">
             <Download className="size-4" aria-hidden="true" />
             Download resume (PDF)
           </a>
         </div>
         <div className="col-span-4 md:col-span-4 md:col-start-9">
-          <div className="overflow-hidden rounded-[var(--radius-card)] bg-surface">
-            <Image
-              src={profile.photo.src}
-              alt={profile.photo.alt}
-              width={profile.photo.width}
-              height={profile.photo.height}
-              sizes="(min-width: 768px) 30vw, 100vw"
-              preload
-              className="h-auto w-full"
-            />
+          <div className="relative mx-auto w-[min(100%,24rem)] md:w-full">
+            {/* Built by scripts/about-photo.py from the studio photo: a cut-out on a blue card in the
+                site's sticker style. A plain picture element: the image is local, not on the CDN. */}
+            <picture>
+              <source
+                type="image/avif"
+                srcSet="/images/about/about-parth-608.avif 608w, /images/about/about-parth.avif 1216w"
+                sizes="(min-width: 768px) 30vw, (min-width: 480px) 24rem, 100vw"
+              />
+              <img
+                src="/images/about/about-parth.webp"
+                srcSet="/images/about/about-parth-608.webp 608w, /images/about/about-parth.webp 1216w"
+                sizes="(min-width: 768px) 30vw, (min-width: 480px) 24rem, 100vw"
+                alt="Parth Makwana as a sticker on a blue card: curly hair, a beard, clear glasses and a grey t-shirt"
+                width={1216}
+                height={1516}
+                fetchPriority="high"
+                className="h-auto w-full"
+              />
+            </picture>
+            <p className="portrait-sticker sticker sticker-lime absolute top-[4%] right-[-3%] rotate-6 text-base [--tilt:6deg]">
+              Hi, I&apos;m {profile.firstName}
+            </p>
           </div>
         </div>
       </header>
@@ -114,19 +126,36 @@ export default function AboutPage() {
           </ul>
         </section>
 
-        {profile.education && (
-          <section aria-labelledby="education-title">
-            <SectionHeader label="Education" id="education-title" title="Education" />
-            <div className="container-page mt-12">
-              <div className="border-t border-rule py-8">
-                <h3 className="text-h3">{profile.education.degree}</h3>
-                <p className="mt-2 text-fg-muted">
-                  {profile.education.institution}, {profile.education.years}
-                </p>
+        <section aria-labelledby="skills-title">
+          <SectionHeader label="Skills" id="skills-title" title="Tools I work with" />
+          <dl className="container-page mt-12 space-y-5">
+            {techStack.map(({ group, items }) => (
+              <div key={group} className="grid gap-2 border-t border-rule pt-5 sm:grid-cols-[10rem_1fr] sm:gap-4">
+                <dt className="pt-1 text-small text-fg-muted">{group}</dt>
+                <dd className="flex flex-wrap gap-2">
+                  {items.map((i) => (
+                    <span key={i.name} className="inline-flex h-8 items-center rounded-full bg-bg px-3 text-small font-medium shadow-[inset_0_0_0_1px_var(--rule-strong)]">
+                      {i.name}
+                    </span>
+                  ))}
+                </dd>
               </div>
-            </div>
-          </section>
-        )}
+            ))}
+          </dl>
+        </section>
+
+        <section aria-labelledby="education-title">
+          <SectionHeader label="Education" id="education-title" title="Education" />
+          <ul className="container-page mt-12 grid grid-cols-1 gap-x-(--grid-gap) md:grid-cols-2">
+            {education.map((e) => (
+              <li key={e.degree} className="border-t border-rule py-8">
+                <p className="text-small text-fg-muted">{e.years}</p>
+                <h3 className="mt-3 text-h3">{e.degree}</h3>
+                <p className="mt-2 text-fg-muted">{e.institution}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
 
       <FinalCta />

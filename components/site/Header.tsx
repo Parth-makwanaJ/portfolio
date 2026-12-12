@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { EmailCopy } from "@/components/site/EmailCopy";
 import { MainNav } from "@/components/site/MainNav";
@@ -13,7 +12,7 @@ export const navLinks = [
 ];
 
 /**
- * Floating header: three stickers over the page. The mark on the left, the navigation in the
+ * Floating header: three stickers over the page. The mark (my glasses) on the left, the navigation in the
  * middle, the email with a copy button on the right. Nothing behind them: the page scrolls
  * under. On phones the navigation collapses into a menu button.
  */
@@ -27,9 +26,11 @@ export function Header() {
           <Link
             href="/"
             aria-label={`${profile.name}, home`}
-            className="sticker pointer-events-auto h-11 gap-2.5 pr-4 pl-1.5 transition-transform duration-(--dur-fast) ease-brand hover:-translate-y-px"
+            className="sticker pointer-events-auto h-11 gap-2 pr-4 pl-2.5 transition-transform duration-(--dur-fast) ease-brand hover:-translate-y-px"
           >
-            <Image src="/icon.png" alt="" width={32} height={32} unoptimized className="size-8 rounded-full" />
+            {/* the mark: my glasses, the cutout of the real pair, the same picture the hero wears */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a tiny local picture */}
+            <img src="/images/glasses/glasses-front.webp" alt="" width={480} height={171} className="header-mark" />
             <span className="font-display text-[1.0625rem] font-bold tracking-[-0.01em]">{profile.firstName}</span>
           </Link>
 

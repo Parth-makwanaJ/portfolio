@@ -36,6 +36,8 @@ export function ProjectCard({
     >
       <ProjectFrame
         image={project.image}
+        title={project.name}
+        stack={project.stack}
         host={host}
         sizes={sizes}
         preload={preload}
@@ -45,7 +47,7 @@ export function ProjectCard({
         <div>
           <span className="sticker h-7 px-2.5 text-[0.75rem]">{project.category}</span>
           <Heading className="mt-3 text-h3">{project.name}</Heading>
-          <p className="mt-2 max-w-[48ch] text-small text-fg-muted">{project.summary}</p>
+          <p className="mt-2 max-w-[48ch] text-fg-muted">{project.summary}</p>
           {project.result && <p className="mt-2 text-small font-medium">{project.result}</p>}
         </div>
         <ArrowUpRight

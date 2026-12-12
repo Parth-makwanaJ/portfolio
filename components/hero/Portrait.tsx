@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The portrait in dots. A still (public/portrait/portrait-still.webp, the same render) is in the
- * HTML, so it is there without JavaScript and before the scene starts. three.js and the point
- * cloud load when the start gate opens: on desktop idle after load or the first input; on phones
+ * The portrait in dots. A still (public/portrait/portrait-still.webp, the same dots and glasses,
+ * drawn offline) is in the HTML, so it is there without JavaScript, without WebGL and before the
+ * scene starts. three.js and the stipple load when the start gate opens: on desktop idle after load or the first input; on phones
  * the first touch or scroll. The still fades out once the first live frame is drawn.
  * Reduced motion: the still only.
  */
@@ -22,10 +22,14 @@ export function Portrait() {
     let dispose: (() => void) | undefined;
     let cancelled = false;
     const phone = isPhone();
-    (phone ? whenInteracted : whenStartAllowed)(() => {
+    // ?portrait=glasses | face: still review views for checking the glasses model
+    const dbg = new URLSearchParams(window.location.search).get("portrait");
+    const debug = dbg === "glasses" || dbg === "face" ? dbg : undefined;
+    const turn = Number(new URLSearchParams(window.location.search).get("turn") ?? 0) || 0;
+    (phone && !debug ? whenInteracted : whenStartAllowed)(() => {
       void import("@/components/hero/portrait-scene").then(async ({ mountPortrait }) => {
         if (cancelled) return;
-        dispose = await mountPortrait(el, { phone, skipIntro: phone, onLive: () => el.setAttribute("data-live", "") });
+        dispose = await mountPortrait(el, { phone, skipIntro: phone || !!debug, debug, turn, onLive: () => el.setAttribute("data-live", "") });
         if (cancelled) dispose?.();
       });
     });
@@ -37,13 +41,13 @@ export function Portrait() {
   }, []);
 
   return (
-    <div ref={ref} className="portrait relative aspect-[16/15] w-full">
+    <div ref={ref} className="portrait relative aspect-[3/4] w-full">
       {/* eslint-disable-next-line @next/next/no-img-element -- a local still; the custom loader is for the CDN */}
       <img
         src="/portrait/portrait-still.webp"
-        alt="Parth Makwana drawn in dots: curly hair, a beard and glasses"
+        alt="Parth Makwana as an engraving in dots: thick dark hair, a beard, a wide smile and clear-framed glasses"
         width={1000}
-        height={937}
+        height={1332}
         decoding="async"
         fetchPriority="high"
         className="portrait-still absolute inset-0 size-full object-contain"
