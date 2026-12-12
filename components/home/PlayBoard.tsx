@@ -154,13 +154,13 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
   return (
     <div className="play" data-auto={auto ? "" : undefined} data-free={free ? "" : undefined} data-reduced={reduced ? "" : undefined}>
       <div className="play-bar">
-        <div className="sticker p-1" role="tablist" aria-label="What is on the board">
-          {(["items", "apps"] as const).map((t) => (
+        <div className="sticker p-1" role={items.length ? "tablist" : undefined} aria-label={items.length ? "What is on the board" : undefined}>
+          {(items.length ? (["items", "apps"] as const) : (["apps"] as const)).map((t) => (
             <button
               key={t}
-              role="tab"
+              role={items.length ? "tab" : undefined}
               type="button"
-              aria-selected={tab === t}
+              aria-selected={items.length ? tab === t : undefined}
               className={cx("play-tab", tab === t && "play-tab-on")}
               onClick={() => {
                 setTab(t);

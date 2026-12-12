@@ -9,10 +9,9 @@ import { apps, playItems, appBursts } from "@/content/site";
  */
 export function Play() {
   const appThings: PlayThing[] = apps.map((a) => ({ kind: "app", name: a.name, slug: a.slug, image: a.logo ? `/logos/${a.logo}.svg` : null, line: a.line, burst: appBursts[a.slug] }));
-  const itemThings: PlayThing[] =
-    playItems.length > 0
-      ? playItems.map((i) => ({ kind: "item", name: i.name, slug: i.slug, image: i.image, line: i.line }))
-      : Array.from({ length: 6 }, (_, i) => ({ kind: "item" as const, name: `Item ${i + 1}`, slug: `todo-${i + 1}`, image: null, line: null, todo: true }));
+  // the Items tab exists only once there are items (content/site.ts, playItems); until then the
+  // board shows the apps alone, without a tab switch
+  const itemThings: PlayThing[] = playItems.map((i) => ({ kind: "item", name: i.name, slug: i.slug, image: i.image, line: i.line }));
 
   return (
     <section id="play" aria-labelledby="play-title" className="pb-(--section-space)">
@@ -32,7 +31,7 @@ export function Play() {
               <div className="play-bar">
                 <span className="sticker p-1">
                   <span className="play-tab play-tab-on">Apps</span>
-                  <span className="play-tab">Items</span>
+                  {itemThings.length > 0 && <span className="play-tab">Items</span>}
                 </span>
                 <span className="sticker play-switch">
                   <span className="play-switch-icon" aria-hidden="true" />
