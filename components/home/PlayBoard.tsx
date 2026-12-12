@@ -5,7 +5,9 @@
  * their photos are in). Scrolling it into view tidies it into rows with Figma-style spacing
  * badges and mono labels; dragging makes a mess and switches auto layout off; clicking an object
  * bounces it and shows a sticker with its line. Phones get a tidy grid with tap surprises and no
- * free drag. Reduced motion: no movement at all. Loaded only when the board is on screen.
+ * free drag: four smaller tiles to a row and a board about three quarters of the screen tall, so the
+ * pile of burst pieces along its floor stays in sight while tapping, with the clean-up pill right
+ * above the pile. Reduced motion: no movement at all. Loaded only when the board is on screen.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +20,20 @@ const SIZE = 96; // object box
 const GAP = 32; // the auto-layout spacing, shown on the badges
 const PAD = 24;
 const LABEL = 26; // room for the mono label under each object
+// phones (a board narrower than this): four tiles to a row, sized to the width
+const COMPACT = 560;
+const C_GAP = 12;
+const C_PAD = 12;
+const C_LABEL = 20;
+
+type Grid = { size: number; gap: number; pad: number; label: number; cols: number };
+function grid(width: number): Grid {
+  if (width > 0 && width < COMPACT) {
+    const size = Math.max(60, Math.min(76, Math.floor((width - C_PAD * 2 - C_GAP * 3) / 4)));
+    return { size, gap: C_GAP, pad: C_PAD, label: C_LABEL, cols: 4 };
+  }
+  return { size: SIZE, gap: GAP, pad: PAD, label: LABEL, cols: Math.max(1, Math.floor((width - PAD * 2 + GAP) / (SIZE + GAP))) };
+}
 
 type Pos = { x: number; y: number; r: number };
 
@@ -30,13 +46,13 @@ function rng(seed: number) {
   };
 }
 
-function tidy(n: number, width: number): Pos[] {
-  const cols = Math.max(1, Math.floor((width - PAD * 2 + GAP) / (SIZE + GAP)));
-  const rowW = Math.min(n, cols) * (SIZE + GAP) - GAP;
-  const left = Math.max(PAD, (width - rowW) / 2);
+function tidy(n: number, width: number, g: Grid): Pos[] {
+  const { size, gap, pad, label, cols } = g;
+  const rowW = Math.min(n, cols) * (size + gap) - gap;
+  const left = Math.max(pad, (width - rowW) / 2);
   return Array.from({ length: n }, (_, i) => ({
-    x: left + (i % cols) * (SIZE + GAP),
-    y: PAD + 12 + Math.floor(i / cols) * (SIZE + LABEL + GAP),
+    x: left + (i % cols) * (size + gap),
+    y: pad + 12 + Math.floor(i / cols) * (size + label + gap),
     r: 0,
   }));
 }
@@ -63,6 +79,9 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
   const [open, setOpen] = useState<string | null>(null);
   const [hint, setHint] = useState(true);
   const [pile, setPile] = useState(0); // pieces on the board from the bursts
+  const [settled, setSettled] = useState(0); // of those, at rest on the floor
+  const [pileTop, setPileTop] = useState(0); // the pile's highest point, in the field
+  const [vh, setVh] = useState(0);
   const burst = useRef<BurstLayer | null>(null);
   useEffect(() => () => burst.current?.destroy(), []);
   const things = tab === "apps" ? apps : items;
@@ -74,6 +93,7 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
     const onMq = () => setFree(mq.matches);
     onMq();
     mq.addEventListener("change", onMq);
+    setVh(window.innerHeight);
     const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
     ro.observe(el);
     return () => {
@@ -82,14 +102,19 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
     };
   }, []);
 
-  const rows = useMemo(() => Math.ceil(things.length / Math.max(1, Math.floor((size.w - PAD * 2 + GAP) / (SIZE + GAP)))), [things.length, size.w]);
-  const height = Math.max(320, PAD * 2 + 12 + rows * (SIZE + LABEL + GAP) - GAP);
+  const g = useMemo(() => grid(size.w), [size.w]);
+  const compact = g.cols === 4 && g.size !== SIZE;
+  const tile = g.size;
+  const cols = g.cols;
+  const rows = Math.ceil(things.length / cols);
+  const content = g.pad * 2 + 12 + rows * (g.size + g.label + g.gap) - g.gap;
+  // phones: room under the tiles for the pile, the board about three quarters of the screen
+  const height = compact ? Math.max(content + 150, Math.round(vh * 0.75)) : Math.max(320, content);
   const base = useMemo(
-    () => (auto || !free ? tidy(things.length, size.w) : messy(things.length, size.w, height, tab === "apps" ? 11 : 23)),
-    [auto, free, things.length, size.w, height, tab],
+    () => (auto || !free ? tidy(things.length, size.w, g) : messy(things.length, size.w, height, tab === "apps" ? 11 : 23)),
+    [auto, free, things.length, size.w, g, height, tab],
   );
   const pos = (i: number, slug: string) => (!auto && drag[slug]) || base[i];
-  const cols = Math.max(1, Math.floor((size.w - PAD * 2 + GAP) / (SIZE + GAP)));
 
   // ---- drag (fine pointers only): a press that barely moves is a click
   const dragging = useRef<{ slug: string; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
@@ -111,8 +136,8 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
       setAuto(false); // a drag makes a mess
       setHint(false);
     }
-    const x = Math.min(Math.max(d.ox + dx, 0), size.w - SIZE);
-    const y = Math.min(Math.max(d.oy + dy, 0), height - SIZE);
+    const x = Math.min(Math.max(d.ox + dx, 0), size.w - tile);
+    const y = Math.min(Math.max(d.oy + dy, 0), height - tile);
     setDrag((prev) => ({ ...prev, [d.slug]: { x, y, r: (prev[d.slug]?.r ?? 0) + dx * 0.002 } }));
   };
   const onUp = (e: React.PointerEvent, slug: string, i: number) => {
@@ -133,12 +158,16 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
     const field = ref.current;
     if (reduced || !thing?.burst || !field) return;
     const p = pos(i, slug);
-    const origin = { x: p.x + SIZE / 2, y: p.y + SIZE / 2 };
+    const origin = { x: p.x + tile / 2, y: p.y + tile / 2 };
     const mobile = !free;
     void import("@/components/home/play-burst").then(({ createBurstLayer }) => {
       if (!burst.current) {
         burst.current = createBurstLayer(field, { mobile });
-        burst.current.onChange(setPile);
+        burst.current.onChange((n, rested, top) => {
+          setPile(n);
+          setSettled(rested);
+          setPileTop(top);
+        });
       }
       burst.current.fire(thing.burst!, origin);
     });
@@ -152,15 +181,28 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
   }
 
   return (
-    <div className="play" data-auto={auto ? "" : undefined} data-free={free ? "" : undefined} data-reduced={reduced ? "" : undefined}>
+    <div
+      className="play"
+      data-auto={auto ? "" : undefined}
+      data-free={free ? "" : undefined}
+      data-reduced={reduced ? "" : undefined}
+      data-compact={compact ? "" : undefined}
+      style={compact ? ({ "--tile": `${tile}px` } as React.CSSProperties) : undefined}
+    >
       <div className="play-bar">
-        <div className="sticker p-1" role={items.length ? "tablist" : undefined} aria-label={items.length ? "What is on the board" : undefined}>
-          {(items.length ? (["items", "apps"] as const) : (["apps"] as const)).map((t) => (
+        {items.length === 0 ? (
+          // one list only: a label, not a switch with one option
+          <p className="play-only sticker p-1">
+            <span className="play-tab play-tab-on">Apps</span>
+          </p>
+        ) : (
+        <div className="sticker p-1" role="tablist" aria-label="What is on the board">
+          {(["items", "apps"] as const).map((t) => (
             <button
               key={t}
-              role={items.length ? "tab" : undefined}
+              role="tab"
               type="button"
-              aria-selected={items.length ? tab === t : undefined}
+              aria-selected={tab === t}
               className={cx("play-tab", tab === t && "play-tab-on")}
               onClick={() => {
                 setTab(t);
@@ -172,7 +214,8 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
             </button>
           ))}
         </div>
-        {pile > 0 && (
+        )}
+        {pile > 0 && !compact && (
           <button type="button" className="play-clean sticker sticker-pink" onClick={() => burst.current?.sweep()}>
             Click to clean up
           </button>
@@ -196,6 +239,12 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
       </div>
 
       <div ref={ref} className="play-field dots-field" style={{ height }} onPointerMove={onMove}>
+        {settled > 0 && compact && (
+          // phones: right above the pile
+          <button type="button" className="play-clean play-clean-field sticker sticker-pink" style={{ top: Math.max(8, pileTop - 52) }} onClick={() => burst.current?.sweep()}>
+            Click to clean up
+          </button>
+        )}
         {badges.map((b, i) => (
           <span key={i} aria-hidden="true" className="play-badge" style={{ left: b.x, top: b.y }}>
             {GAP}
@@ -208,6 +257,7 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
               <li
                 key={t.slug}
                 className={cx("play-item", bounce === t.slug && "play-bounce", open === t.slug && "play-open")}
+                data-edge={compact ? (i % cols === 0 ? "l" : i % cols === cols - 1 ? "r" : undefined) : undefined}
                 data-dragging={held === t.slug ? "" : undefined}
                 style={{ transform: `translate(${p.x}px, ${p.y}px) rotate(${p.r}deg)`, zIndex: open === t.slug || held === t.slug ? 5 : 1 }}
               >

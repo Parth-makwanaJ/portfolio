@@ -428,6 +428,14 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   if (overPage()) placeOverPage();
   else placeInBox();
   resize();
+  // over the page, the camera's view offset is the box's place on screen: redo it when it moves
+  let seen = { left: NaN, top: NaN };
+  const follow = () => {
+    const r = container.getBoundingClientRect();
+    if (r.left === seen.left && r.top === seen.top) return;
+    seen = { left: r.left, top: r.top };
+    resize();
+  };
   const ro = new ResizeObserver(() => {
     resize();
     if (!running) renderer.render(scene, camera);
@@ -524,6 +532,11 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     if (intro) {
       // the box may have scrolled or the window changed: keep the portrait on its box
       resize();
+    } else if (lifted) {
+      // over the page during the lift: the hero scrolls on once its pin ends, so follow the box
+      follow();
+    }
+    if (intro) {
       uniforms.uAssemble.value = Math.min(1, (performance.now() - start) / INTRO_MS);
     }
     const settled = uniforms.uAssemble.value;

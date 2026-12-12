@@ -596,6 +596,122 @@ body {
   }
 }
 
+/* Phones: the hero's own composition (components/home/Hero.tsx). The headline, buttons and the
+   whole face fit in the first screen: a smaller headline and lead, the stack list left out of the
+   lead, the buttons side by side and smaller, the bust larger and right under them. The sticker
+   and the note sit above the head; five code words sit beside the face. Desktop is untouched. */
+.hero-words-phone {
+  display: none;
+}
+@media (max-width: 39.99rem) {
+  .hero .hero-title {
+    font-size: clamp(1.875rem, 1rem + 4.2vw, 2.375rem);
+    line-height: 1.02;
+  }
+  .hero .hero-lead {
+    font-size: 0.97rem;
+    line-height: 1.45;
+    max-width: 34ch;
+  }
+  .hero-stack {
+    display: none;
+  }
+  .hero-ctas .btn {
+    min-height: 2.75rem;
+    padding-inline: 1.15rem;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+  }
+  .portrait-wrap .portrait-sticker {
+    top: 4%;
+    right: -1%;
+    font-size: 0.875rem;
+    padding-block: 0.2rem;
+    min-height: 0;
+    height: auto;
+  }
+  .portrait-wrap .portrait-sticker .hero-hand {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .portrait-wrap .hero-note {
+    top: 2%;
+    left: -1%;
+    width: 7.4rem;
+    font-size: 1.05rem;
+  }
+  .portrait-wrap .hero-arrow {
+    width: 52%;
+    margin: 0.1em 0 0 30%;
+  }
+  .hero-words-phone {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+    user-select: none;
+  }
+  .hero-words-phone li {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.66rem;
+    line-height: 1;
+    color: #a8a8a2;
+    opacity: 0.6;
+    white-space: nowrap;
+    transform: rotate(calc(-5deg + var(--i) * 2.5deg));
+    animation: word-drift-phone calc(6s + var(--i) * 0.8s) ease-in-out infinite alternate;
+  }
+  @keyframes word-drift-phone {
+    to {
+      translate: 0 -5px;
+    }
+  }
+}
+@media (max-width: 39.99rem) and (prefers-reduced-motion: reduce) {
+  .hero-words-phone li {
+    animation: none;
+  }
+}
+
+/* Phones: once the page has scrolled, a soft white veil behind the header row, so the page's text
+   never shows between or behind the floating pills. It fades in over the first 32 px of scroll;
+   without scroll-driven animations it is always there (white on the white page at the top). */
+@media (max-width: 47.99rem) {
+  .site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(100% + 0.75rem);
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.94) 0 70%, rgb(255 255 255 / 0));
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0 72%, transparent);
+    mask-image: linear-gradient(to bottom, #000 0 72%, transparent);
+    pointer-events: none;
+    z-index: -1;
+  }
+  @supports (animation-timeline: scroll()) {
+    .site-header::before {
+      opacity: 0;
+      animation: header-veil linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 32px;
+    }
+  }
+}
+@keyframes header-veil {
+  to {
+    opacity: 1;
+  }
+}
+
 /* The glasses picture over the bust (hidden while the live scene draws its own), and the
    shadow they cast on the face when they lift. In flight it is fixed over the page. */
 .hero-glasses {
@@ -1266,6 +1382,140 @@ body {
 [data-stacks]:not([data-step]) .stacks-caption[data-caption="4"] { order: 9; }
 [data-stacks]:not([data-step]) [data-panel="measure"] { order: 10; }
 
+/* --- phones: the stacked rendering as five cards (a caption on top, its stage below, one grey
+   card each), under a sticky stepper: one row of five icons, the active step's name shown. The
+   runtime sets data-mstep from the card in view (lib/motion/runtime.ts, stacks()); it starts at
+   Listen. Without JavaScript the row shows every icon and no step is picked. */
+@media (max-width: 47.99rem) {
+  [data-stacks] .stacks-steps {
+    position: sticky;
+    top: var(--stick-top, 5.25rem);
+    z-index: 6;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 0.15rem;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.25rem;
+  }
+  /* three layers, bottom to top: a soft white veil from the top of the screen to just under the
+     row (so the cards never show between the row and the screen's top edge), the row's own white
+     pill and outline, then the steps */
+  [data-stacks] .stacks-steps::before,
+  [data-stacks] .stacks-steps::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+  [data-stacks] .stacks-steps::before {
+    left: 50%;
+    width: 100vw;
+    margin-left: -50vw;
+    top: calc(-1 * var(--stick-top, 5.25rem) - 0.25rem);
+    bottom: -0.5rem;
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.95) 0 calc(100% - 0.9rem), rgb(255 255 255 / 0));
+  }
+  [data-stacks] .stacks-steps::after {
+    inset: 0;
+    border-radius: 999px;
+    background: var(--bg);
+    box-shadow:
+      inset 0 0 0 1.5px var(--line),
+      2px 2px 0 0 var(--line);
+  }
+  [data-stacks] .stacks-step {
+    position: relative;
+    z-index: 1;
+  }
+  [data-stacks] .stacks-link {
+    display: none;
+  }
+  [data-stacks]:not([data-step]) .stacks-pill {
+    height: 2.5rem;
+    gap: 0.35rem;
+    padding: 0 0.4rem;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+  [data-stacks] .stacks-name {
+    display: none;
+  }
+  [data-stacks][data-mstep] .stacks-step[data-mon] .stacks-pill {
+    padding-right: 0.85rem;
+    background: var(--fg);
+    color: var(--bg);
+  }
+  [data-stacks][data-mstep] .stacks-step[data-mon] .stacks-name {
+    display: inline;
+  }
+  [data-stacks][data-mstep] .stacks-step .stacks-icon-on {
+    opacity: 0;
+  }
+  [data-stacks][data-mstep] .stacks-step .stacks-icon-off {
+    opacity: 1;
+  }
+  [data-stacks][data-mstep] .stacks-step:is([data-mon], [data-mdone]) .stacks-icon-on {
+    opacity: 1;
+  }
+  [data-stacks][data-mstep] .stacks-step:is([data-mon], [data-mdone]) .stacks-icon-off {
+    opacity: 0;
+  }
+
+  /* the cards: the caption's grey runs on under its stage, whose own grey ring closes the card */
+  [data-stacks]:not([data-step]) .stacks-stage {
+    gap: 0;
+  }
+  [data-stacks]:not([data-step]) .stacks-caption,
+  [data-stacks]:not([data-step]) .stacks-caption[data-caption="0"] {
+    margin-top: 1rem;
+    padding: 1.1rem 1.1rem 2.5rem;
+    border-radius: 2.1rem 2.1rem 0 0;
+    background: var(--surface);
+    max-width: none;
+  }
+  [data-stacks]:not([data-step]) .stacks-caption[data-caption="0"] {
+    margin-top: 0;
+  }
+  [data-stacks]:not([data-step]) :is(.stacks-notes, .stacks-panel) {
+    position: relative;
+    width: auto;
+    max-width: none;
+    margin: -1rem 1.1rem 1.1rem;
+    border-radius: 1rem;
+  }
+  [data-stacks]:not([data-step]) :is(.stacks-notes, .stacks-sketch, .stacks-ship, .stacks-metrics) {
+    background: var(--surface);
+    box-shadow: 0 0 0 1.1rem var(--surface);
+  }
+  [data-stacks]:not([data-step]) .stacks-browser {
+    box-shadow:
+      inset 0 0 0 1.5px var(--line),
+      3px 3px 0 0 var(--line),
+      0 0 0 1.1rem var(--surface);
+  }
+  [data-stacks]:not([data-step]) .stacks-metric {
+    background: var(--bg);
+  }
+  /* Listen: the asks as tilted notes, a loose pile like the wide screen's */
+  [data-stacks]:not([data-step]) .stacks-notes {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+    padding-block: 0.35rem;
+  }
+  [data-stacks]:not([data-step]) .stacks-note {
+    transform: rotate(calc(var(--tilt-n, -2deg))) translateX(var(--shift-n, -0.3rem));
+  }
+  [data-stacks]:not([data-step]) .stacks-note:nth-child(even) {
+    --tilt-n: 1.8deg;
+    --shift-n: 0.35rem;
+  }
+  [data-stacks]:not([data-step]) .stacks-note:nth-child(3n) {
+    --tilt-n: -1deg;
+    --shift-n: 0rem;
+  }
+}
+
 /* --- scene rendering: one area, states by step */
 [data-stacks][data-step] .stacks-stage {
   height: 27rem;
@@ -1582,7 +1832,7 @@ body {
   position: absolute;
   left: 0;
   top: 0;
-  width: 6rem;
+  width: var(--tile, 6rem);
   transition: transform 650ms var(--ease-out-brand);
   will-change: transform;
 }
@@ -1594,8 +1844,8 @@ body {
 }
 .play-obj {
   display: block;
-  width: 6rem;
-  height: 6rem;
+  width: var(--tile, 6rem);
+  height: var(--tile, 6rem);
   cursor: grab;
   border-radius: 1.25rem;
   touch-action: manipulation;
@@ -1611,8 +1861,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 6rem;
-  height: 6rem;
+  width: var(--tile, 6rem);
+  height: var(--tile, 6rem);
   border-radius: 1.25rem;
   background: var(--bg);
   box-shadow:
@@ -1629,8 +1879,8 @@ body {
 }
 .play-photo {
   display: block;
-  width: 6rem;
-  height: 6rem;
+  width: var(--tile, 6rem);
+  height: var(--tile, 6rem);
   object-fit: contain;
 }
 .play-wordmark {
@@ -1794,6 +2044,128 @@ body {
   75% { transform: translateY(-0.35rem) scale(1.02, 0.98); }
   100% { transform: translateY(0) scale(1); }
 }
+/* phones (components/home/PlayBoard.tsx, data-compact): four smaller tiles to a row, the toolbar
+   on one row, the clean-up pill over the pile, larger burst stickers, and the field kept inside the
+   card's outline (it used to paint over the left and right edges). */
+.play[data-compact] .play-card {
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 0 0 1.5px var(--line),
+    2px 2px 0 0 var(--line);
+}
+.play[data-compact] .play-logo {
+  width: calc(var(--tile) * 0.46);
+  height: calc(var(--tile) * 0.46);
+}
+.play[data-compact] .play-wordmark {
+  font-size: 0.85rem;
+}
+.play[data-compact] .play-label {
+  margin-top: 0.25rem;
+  font-size: 0.6rem;
+}
+.play[data-compact] .play-hint {
+  left: 55%;
+  top: -1rem;
+  font-size: 0.66rem;
+}
+.play[data-compact] .play-sticker {
+  width: max-content;
+  max-width: min(14rem, 78vw);
+  white-space: normal;
+  text-align: center;
+  font-size: 0.8rem;
+}
+.play[data-compact] .play-item[data-edge="l"] .play-sticker {
+  left: 0;
+  transform: rotate(-2deg);
+  animation-name: play-pop-edge;
+}
+.play[data-compact] .play-item[data-edge="r"] .play-sticker {
+  left: auto;
+  right: 0;
+  transform: rotate(-2deg);
+  animation-name: play-pop-edge;
+}
+@keyframes play-pop-edge {
+  from {
+    opacity: 0;
+    transform: rotate(-2deg) scale(0.6);
+  }
+}
+.play-clean-field {
+  position: absolute;
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%) rotate(-2deg);
+  white-space: nowrap;
+  font-size: 0.85rem;
+  transition: top var(--dur-base) var(--ease-out-brand);
+}
+.burst-tag-lg {
+  height: 1.85rem;
+  padding: 0 0.75rem;
+  font-size: 0.8rem;
+}
+@media (max-width: 47.99rem) {
+  .play-bar {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+  .play-only {
+    background: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  .play-bar .play-only .play-tab-on {
+    height: auto;
+    padding: 0 0.35rem;
+    background: none;
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .play-bar .play-switch {
+    height: 2.25rem;
+    padding: 0 0.35rem 0 0.7rem;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+  }
+  .play-bar .play-switch-icon {
+    display: none;
+  }
+  .card-outline .play-field,
+  .card-outline .play-grid {
+    margin-inline: 1.5px;
+    margin-bottom: 1.5px;
+    border-radius: 0 0 calc(var(--radius-card) - 1.5px) calc(var(--radius-card) - 1.5px);
+  }
+  /* the first paint matches the board: four to a row */
+  .play-grid {
+    grid-template-columns: repeat(4, minmax(0, 4.25rem));
+    gap: 1.6rem 0.75rem;
+    padding: 1.5rem 0.75rem 2rem;
+  }
+  .play-item-static,
+  .play-item-static .play-card,
+  .play-item-static .play-photo {
+    width: 4.25rem;
+  }
+  .play-item-static .play-card,
+  .play-item-static .play-photo {
+    height: 4.25rem;
+  }
+  .play-item-static .play-card {
+    border-radius: 1rem;
+  }
+  .play-item-static .play-logo {
+    width: 2rem;
+    height: 2rem;
+  }
+  .play-item-static .play-label {
+    font-size: 0.6rem;
+  }
+}
+
 /* the static grid (server-rendered; what no-JS and the first paint show) */
 .play-grid {
   display: grid;

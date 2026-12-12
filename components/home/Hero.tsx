@@ -12,8 +12,10 @@ import { profile } from "@/content/site";
  * here waits for the 3D.
  *
  * Around the bust: the "Hi, I'm Parth" sticker with a waving hand, a handwritten note with an
- * arrow that draws itself, and faint code words drifting behind everything (desktop only; the
- * motion runtime moves them with the scroll).
+ * arrow that draws itself, and faint code words drifting behind everything (the motion runtime
+ * moves them with the scroll). Phones get their own, tighter composition: a smaller headline and
+ * subline, the buttons side by side, a larger bust that starts in the first screen, the sticker and
+ * the note above the head, and five smaller code words in the free space beside the face.
  *
  * The glasses are also in the page as a picture (public/images/glasses/glasses-front.webp, the
  * cutout of the real pair, the same picture the 3D frame wears), placed exactly over the live ones. It is what lifts off the face
@@ -34,9 +36,18 @@ const words: [string, number, number, number, number][] = [
   ["#2440ff", 72, 66, 0.85, 0.18],
 ];
 
+/** Phones: placed in the portrait's box (x %, y % of the box), beside the face and never on it. */
+const phoneWords: [string, number, number][] = [
+  ["SELECT *", -3, 31],
+  ["git push", -2, 52],
+  ["redis hit", -1, 70],
+  ["pm2 reload", 82, 47],
+  ["200 OK", 86, 63],
+];
+
 export function Hero() {
   return (
-    <section id="hero" data-hero aria-labelledby="hero-title" className="container-page relative pt-6 text-center md:pt-10">
+    <section id="hero" data-hero aria-labelledby="hero-title" className="hero container-page relative pt-2 text-center sm:pt-6 md:pt-10">
       <ul aria-hidden="true" className="hero-words">
         {words.map(([text, x, y, size, drift], i) => (
           <li
@@ -50,20 +61,29 @@ export function Hero() {
         ))}
       </ul>
 
-      <h1 id="hero-title" className="relative mx-auto max-w-[23ch] text-display">
+      <h1 id="hero-title" className="hero-title relative mx-auto max-w-[23ch] text-display">
         I build solid backends, <span className="dim">AI tools &amp; fast websites.</span>
       </h1>
-      <p className="relative mx-auto mt-6 max-w-[44ch] text-lead text-fg-muted">
-        {profile.jobTitle} in {profile.location.city}, {profile.location.country}. Laravel, Node.js, AI, AWS and Shopify. {profile.availability}.
+      <p className="hero-lead relative mx-auto mt-3 max-w-[44ch] text-lead text-fg-muted sm:mt-6">
+        {profile.jobTitle} in {profile.location.city}, {profile.location.country}.<span className="hero-stack"> Laravel, Node.js, AI, AWS and Shopify.</span>{" "}
+        {profile.availability}.
       </p>
-      <div className="relative mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <div className="hero-ctas relative mt-5 flex flex-row flex-wrap items-center justify-center gap-3 sm:mt-8">
         <MagneticButton href="/contact">Start a project</MagneticButton>
         <Link href="/work" className="btn btn-ghost min-h-14 px-7 text-base">
           See the work
         </Link>
       </div>
 
-      <div data-portrait-wrap className="portrait-wrap relative mx-auto mt-10 w-[min(100%,20rem)] md:mt-10 md:w-[22rem]">
+      <div data-portrait-wrap className="portrait-wrap relative mx-auto mt-2 w-[min(100%,23rem)] sm:mt-10 sm:w-[min(100%,20rem)] md:w-[22rem]">
+        {/* phones: a few code words in the free space beside the face (the runtime fades them with the stickers) */}
+        <ul aria-hidden="true" className="hero-words-phone">
+          {phoneWords.map(([text, x, y], i) => (
+            <li key={text} style={{ "--x": `${x}%`, "--y": `${y}%`, "--i": i } as React.CSSProperties}>
+              {text}
+            </li>
+          ))}
+        </ul>
         <div data-portrait-view className="portrait-view">
           <Portrait />
         </div>
