@@ -8,6 +8,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 PORT="${PORT:-3001}"
+APP_NAME="grafana"   # the pm2 app name in ecosystem.config.js (the server's existing process)
 APP_URL="http://127.0.0.1:${PORT}/"
 
 log() { printf '\n[deploy] %s\n' "$*"; }
@@ -31,7 +32,7 @@ rm -rf .next-prev
 [ -d .next ] && mv .next .next-prev
 mv .next-new .next
 
-reload() { pm2 reload ecosystem.config.js --update-env; }
+reload() { pm2 reload ecosystem.config.js --only "$APP_NAME" --update-env; }
 healthy() {
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     sleep 2
