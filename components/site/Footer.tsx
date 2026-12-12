@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BackToTop } from "@/components/site/BackToTop";
+import { FooterName } from "@/components/site/FooterName";
 import { LocalTime } from "@/components/site/LocalTime";
 import { contact, profile, socials } from "@/content/site";
 import { publicLinks } from "@/lib/env";
@@ -58,20 +59,11 @@ export function Footer() {
           <BackToTop className={sticker} />
         </div>
 
-        {/* The name at exactly the container's width: SVG text stretched to the viewBox (textLength),
-            so it fits at every width, with any font scaling, and before the display face loads.
-            The viewBox ratio is the name's natural width / font size in Bricolage 800 (6.4). */}
-        <svg
-          aria-hidden="true"
-          focusable="false"
-          viewBox="0 0 1000 118"
-          preserveAspectRatio="none"
-          className="footer-name mt-10 md:mt-14"
-        >
-          <text x="0" y="116" fontSize="156" textLength="1000" lengthAdjust="spacingAndGlyphs">
-            {profile.name}
-          </text>
-        </svg>
+        {/* The name at exactly the container's width, one letter per tspan (hover springs them up).
+            SVG text stretched to the viewBox (textLength) fits at every width, with any font scaling
+            and before the display face loads. The viewBox ratio is the name's natural width / font
+            size in Bricolage 800 (6.4). */}
+        <FooterName name={profile.name} className="footer-name mt-10 md:mt-14" />
       </div>
 
       <div className="border-t border-white/25">
@@ -87,7 +79,7 @@ export function Footer() {
               <li><Link href="/contact" className="inline-flex min-h-11 items-center hover:text-white">Contact</Link></li>
             </ul>
           </nav>
-          <p>Backend · AI · AWS · Laravel · Node.js · Shopify</p>
+          <p className="font-mono text-[0.78rem]">♥ Designed &amp; coded in {profile.location.city}</p>
         </div>
       </div>
     </footer>

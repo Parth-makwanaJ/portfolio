@@ -31,9 +31,19 @@ const MEASURE = `(() => {
     if (cls) s += '.' + cls;
     return s;
   };
+  // Content inside a container that itself fits the viewport and scrolls sideways (a chart card,
+  // a code block) or clips (a stage whose notes slide out of it) cannot widen the page.
+  const scrolls = (el) => {
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const o = getComputedStyle(a).overflowX;
+      if (o !== 'visible' && a.getBoundingClientRect().right + window.scrollX <= vw + 0.5) return true;
+    }
+    return false;
+  };
   for (const el of document.querySelectorAll('body, body *')) {
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) continue;
+    if (scrolls(el)) continue;
     const right = r.right + window.scrollX;
     if (right > vw + 0.5) over.push({ sel: sel(el), over: Math.round((right - vw) * 10) / 10, w: Math.round(r.width) });
   }

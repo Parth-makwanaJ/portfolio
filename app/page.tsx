@@ -1,7 +1,9 @@
 import { Hero } from "@/components/home/Hero";
 import { Statement } from "@/components/home/Statement";
 import { Services } from "@/components/home/Services";
-import { Process } from "@/components/home/Process";
+import { Stacks } from "@/components/home/Stacks";
+import { Growth } from "@/components/home/Growth";
+import { Play } from "@/components/home/Play";
 import { SelectedWork } from "@/components/home/SelectedWork";
 import { Numbers } from "@/components/home/Numbers";
 import { Testimonials } from "@/components/home/Testimonials";
@@ -28,10 +30,12 @@ export default function Home() {
       <Hero />
       <Statement />
       <Services />
-      <Process />
+      <Stacks />
       <SelectedWork />
+      <Growth />
       <Numbers />
       {testimonials.length > 0 && <Testimonials />}
+      <Play />
       {faqs.length > 0 && <Faq items={faqs} />}
       <FinalCta />
       <JsonLd data={[websiteSchema(), personSchema(), professionalServiceSchema()]} />

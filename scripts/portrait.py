@@ -29,12 +29,20 @@ from scipy import ndimage
 
 src, models, outdir = sys.argv[1], sys.argv[2], sys.argv[3]
 debug = sys.argv[sys.argv.index("--debug") + 1] if "--debug" in sys.argv else None
+no_glasses = "--no-glasses" in sys.argv   # the still without the drawn glasses (for review)
+TARGET = int(sys.argv[sys.argv.index("--target") + 1]) if "--target" in sys.argv else 32000   # point budget
+SLOPE = float(sys.argv[sys.argv.index("--slope") + 1]) if "--slope" in sys.argv else 22.0    # tone curve slope: smaller = lighter skin, darker darks
 os.makedirs(outdir, exist_ok=True)
 if debug:
     os.makedirs(debug, exist_ok=True)
 
 # ---------------------------------------------------------------- 1. the photo and its classes
-photo = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+photo = ImageOps.exif_transpose(Image.open(src))
+# an RGBA cut-out (from scripts/portrait-source.py) brings its own mask: no segmentation, no
+# hand removal, no mirrored shoulder
+cutout = photo.mode == "RGBA" and np.asarray(photo)[..., 3].min() < 128
+cut_alpha = np.asarray(photo)[..., 3].astype(np.float32) / 255 if cutout else None
+photo = photo.convert("RGB")
 PW, PH = photo.size
 
 import mediapipe as mp
@@ -83,11 +91,11 @@ print(f"pose pitch {pitch:.1f} yaw {yaw:.1f} roll {roll:.1f}")
 print(f"photo {PW}x{PH}  eyes {eye_r.round()} {eye_l.round()}  pd {pd:.0f}px  chin y {chin[1]:.0f}")
 
 # ---------------------------------------------------------------- 3. the person mask, hand and phone removed
-person = np.isin(cat, (HAIR, BODY, FACE, CLOTH))
+person = np.isin(cat, (HAIR, BODY, FACE, CLOTH)) if not cutout else cut_alpha > 0.5
 # the hand holding the phone: body skin to the right of the face and below the eyes
 xs_full = np.arange(PW)[None, :]
 ys_full = np.arange(PH)[:, None]
-hand = (cat == BODY) & (xs_full > face_cx + pd * 1.15) & (ys_full > bridge[1])
+hand = (cat == BODY) & (xs_full > face_cx + pd * 1.15) & (ys_full > bridge[1]) & (not cutout)
 person &= ~hand
 person = ndimage.binary_opening(person, iterations=3)
 person = ndimage.binary_closing(person, iterations=6)
@@ -128,17 +136,18 @@ w = min(cx, CW - cx)
 rows = slice(mirror_from, CH)
 src_block = rgb[rows, cx - w : cx][:, ::-1]
 src_mask = m[rows, cx - w : cx][:, ::-1]
-need = src_mask & ~m[rows, cx : cx + w]
-rgb[rows, cx : cx + w][need] = src_block[need]
-m[rows, cx : cx + w] |= src_mask
-m = ndimage.binary_closing(m, iterations=4)
-m = ndimage.binary_fill_holes(m)
+if not cutout:
+    need = src_mask & ~m[rows, cx : cx + w]
+    rgb[rows, cx : cx + w][need] = src_block[need]
+    m[rows, cx : cx + w] |= src_mask
+    m = ndimage.binary_closing(m, iterations=4)
+    m = ndimage.binary_fill_holes(m)
 
 # soft fade at the bottom edge: the bust dissolves into scattered dots
 ys = np.arange(CH)[:, None]
 fade_start = chin_y + pd * 0.7
 fade = np.clip((CH - 1 - ys) / max(CH - 1 - fade_start, 1), 0, 1) ** 0.9
-alpha = m.astype(np.float32) * fade
+alpha = (crop_pad(cut_alpha, box, 0.0) if cutout else m.astype(np.float32)) * fade
 
 # ---------------------------------------------------------------- 5. depth (Depth Anything V2 small)
 from transformers import pipeline as hf_pipeline
@@ -169,23 +178,26 @@ mask_m = alpha_m > 0.02
 
 # contrast curve: ink density 0 (white) .. 1 (black). A soft S-curve centred on the skin, so the
 # hair, beard and brows go nearly solid, the skin keeps its shading, the highlights go sparse.
-mid = np.percentile(lum_m[(cls_m == FACE) & mask_m], 60) if ((cls_m == FACE) & mask_m).any() else 150
-ink = 1 / (1 + np.exp((lum_m - (mid - 38)) / 28))
-# a little unsharp mask so eyes, nose and mouth edges stay crisp
-blur = ndimage.gaussian_filter(lum_m, 2.5)
-detail = np.clip((blur - lum_m) / 60, -0.35, 0.35)
-ink = np.clip(ink + detail, 0, 1)
-ink = np.where(mask_m, ink, 0)
-# calibrate the overall density to the point budget: the dither places about sum(ink) dots
-TARGET = 32000
-lo_g, hi_g = 0.2, 12.0
+# local contrast first (a mild CLAHE), so a flat studio-lit face still has shading to engrave
+import cv2
+lum_m = cv2.createCLAHE(clipLimit=1.6, tileGridSize=(6, 6)).apply(np.clip(lum_m, 0, 255).astype(np.uint8)).astype(np.float32)
+# an unsharp mask so eyes, nose and mouth edges stay crisp
+blur = ndimage.gaussian_filter(lum_m, 3.0)
+detail = np.clip((blur - lum_m) / 45, -0.5, 0.5)
+noise = np.random.default_rng(7).normal(0, 0.035, lum_m.shape).astype(np.float32)
+def ink_at(c):
+    """Ink density for a tone curve centred on luminance c: dark stays solid, light goes sparse."""
+    k = 1 / (1 + np.exp((lum_m - c) / SLOPE))
+    k = np.clip(k + detail + noise, 0, 1)
+    return np.where(mask_m, np.clip(k, 0.03, 1) * alpha_m, 0)
+# calibrate the curve's centre to the point budget: the dither places about sum(ink) dots
+lo_c, hi_c = 10.0, 230.0
 for _ in range(40):
-    g = (lo_g + hi_g) / 2
-    if (np.clip(ink ** g, 0.04, 1) * alpha_m)[mask_m].sum() > TARGET: lo_g = g
-    else: hi_g = g
-ink = np.where(mask_m, np.clip(ink ** g, 0.04, 1) * alpha_m, 0)
-print(f"density gamma {g:.2f}, expected dots {ink.sum():.0f}")
-
+    c = (lo_c + hi_c) / 2
+    if ink_at(c)[mask_m].sum() > TARGET: hi_c = c
+    else: lo_c = c
+ink = ink_at(c)
+print(f"tone centre {c:.0f}, expected dots {ink.sum():.0f}")
 # Floyd-Steinberg on the ink density: 1 = place a dot
 H, W = ink.shape
 err = ink.astype(np.float64).copy()
@@ -278,7 +290,7 @@ bx0 = ex[0][0] + lens_w / 2; bx1 = ex[1][0] - lens_w / 2
 ld.arc((bx0 - 2 * mm, cy - lens_h / 2 - 1 * mm, bx1 + 2 * mm, cy - lens_h / 2 + 9 * mm), 180, 360, fill=(190, 190, 186, 230), width=max(2, int(rim)))
 mx, my = (ex[0][0] + ex[1][0]) / 2, cy
 layer = layer.rotate(-meta["roll"], resample=Image.BICUBIC, center=(mx, my))
-still = Image.alpha_composite(still.convert("RGBA"), layer).convert("RGB")
+still = still if no_glasses else Image.alpha_composite(still.convert("RGBA"), layer).convert("RGB")
 still.save(os.path.join(outdir, "portrait-still.webp"), quality=80, method=6)
 
 if debug:

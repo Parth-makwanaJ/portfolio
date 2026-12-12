@@ -806,6 +806,69 @@ export const techStack: TechGroup[] = [
   },
 ];
 
+
+/* ---------- home: process, growth and play sections (sample data, labelled as such in the UI) ---------- */
+
+export type ProcessStep = { key: "listen" | "think" | "build" | "ship" | "measure"; name: string; caption: string };
+/** The five steps of the pinned process section. Icons: public/process/<key>.webp (rendered by scripts/render-icons.mjs). */
+export const processSteps: ProcessStep[] = [
+  { key: "listen", name: "Listen", caption: "Listen. Every project starts as a pile of asks from different people. All of them are real; only some move the numbers." },
+  { key: "think", name: "Think", caption: "Think. The asks sort into groups, and the shape of the system comes out of them: app, API, database, cache, queue." },
+  { key: "build", name: "Build", caption: "Build. The admin screen and the API grow together, in small pieces you can see and test." },
+  { key: "ship", name: "Ship", caption: "Ship. A push runs the checks, builds and reloads without downtime. 200 OK or it does not go out." },
+  { key: "measure", name: "Measure", caption: "Measure. Every ask comes back as a number: latency, load time, errors. Sample numbers here." },
+];
+
+/** The notes on the Listen stage: example asks, in the words clients tend to use. */
+export const listenNotes = [
+  { role: "Client", quote: "Site is slow on mobile. Fix it before the sale." },
+  { role: "Editors", quote: "Publishing a story takes too many clicks." },
+  { role: "Ops", quote: "Orders don't sync to Shiprocket." },
+  { role: "App team", quote: "We need one API for the Flutter app." },
+  { role: "Founder", quote: "Can AI draft the first version?" },
+  { role: "Finance", quote: "Interest and brokerage must match to the paisa." },
+];
+
+export type JourneyStage = { n: string; name: string; question: string; fixed: number; leaky: number };
+/** The growth chart: six stages of a buying journey, with a sample share of visitors still there. */
+export const journeyStages: JourneyStage[] = [
+  { n: "01", name: "Land", question: "Did it load fast?", fixed: 100, leaky: 100 },
+  { n: "02", name: "Browse", question: "Can I find it?", fixed: 92, leaky: 74 },
+  { n: "03", name: "Product", question: "Do I trust it?", fixed: 85, leaky: 58 },
+  { n: "04", name: "Cart", question: "Does it just work?", fixed: 78, leaky: 41 },
+  { n: "05", name: "Checkout", question: "Will payment go through?", fixed: 71, leaky: 17 },
+  { n: "06", name: "Delivery", question: "Where's my order?", fixed: 67, leaky: 12 },
+];
+
+export type App = { name: string; slug: string; logo: string | null; line: string | null };
+/**
+ * The apps on the play board. Logos: public/logos/<logo>.svg from simple-icons (scripts: see
+ * package.json devDependencies). AWS is not in simple-icons any more, so it gets a drawn wordmark.
+ * TODO: a fun line for each (shown in the sticker when it is clicked); null shows only the name.
+ */
+export const apps: App[] = [
+  { name: "Claude", slug: "claude", logo: "claude", line: null },
+  { name: "GitHub", slug: "github", logo: "github", line: null },
+  { name: "AWS", slug: "aws", logo: null, line: null },
+  { name: "Grafana", slug: "grafana", logo: "grafana", line: null },
+  { name: "Shopify", slug: "shopify", logo: "shopify", line: null },
+  { name: "Laravel", slug: "laravel", logo: "laravel", line: null },
+  { name: "Node.js", slug: "nodejs", logo: "nodejs", line: null },
+  { name: "Python", slug: "python", logo: "python", line: null },
+  { name: "Go", slug: "go", logo: "go", line: null },
+  { name: "Redis", slug: "redis", logo: "redis", line: null },
+  { name: "MySQL", slug: "mysql", logo: "mysql", line: null },
+  { name: "PM2", slug: "pm2", logo: "pm2", line: null },
+];
+
+export type PlayItem = { name: string; slug: string; image: string | null; line: string | null };
+/**
+ * The things on the play board. TODO: drop photos of your things into reference/items/ and run
+ * `python scripts/items.py reference/items public/items`, then list them here (image =
+ * "/items/<file>.webp"). Until then six placeholders show, marked TODO. No invented items.
+ */
+export const playItems: PlayItem[] = [];
+
 /* ---------- helpers ---------- */
 
 export const getService = (slug: string) => services.find((s) => s.slug === slug);

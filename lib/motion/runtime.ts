@@ -57,6 +57,8 @@ export function initPage() {
     reveals();
     rises();
     processLine();
+    stacks();
+    growth();
   });
   // The page-enter transition moves content by 12px for 300 ms; measure again once it is done.
   const t = window.setTimeout(() => ScrollTrigger.refresh(), 360);
@@ -130,6 +132,88 @@ function processLine() {
         onLeaveBack: () => (step.dataset.off = ""),
       });
     });
+  });
+}
+
+/* ------------------------------------------------------------------ stacks (the process) */
+
+/**
+ * Wide screens only: pins "Many stacks, one job." and walks its five steps with the scroll. The
+ * CSS draws every state from data-step on the container (and --p on the links between the step
+ * pills); this only sets them. Phones, no JavaScript and reduced motion keep the stacked rendering.
+ */
+function stacks() {
+  const root = document.querySelector<HTMLElement>("[data-stacks]");
+  if (!root || reduced()) return;
+  const steps = Array.from(root.querySelectorAll<HTMLElement>("[data-step-item]"));
+  const links = Array.from(root.querySelectorAll<HTMLElement>(".stacks-link"));
+  const n = steps.length;
+  if (!n) return;
+
+  const mm = gsap.matchMedia();
+  mm.add("(min-width: 48rem)", () => {
+    let current = -1;
+    const setStep = (i: number) => {
+      if (i === current) return;
+      current = i;
+      root.dataset.step = String(i);
+      steps.forEach((s, k) => (k === i ? (s.dataset.on = "") : delete s.dataset.on));
+    };
+    setStep(0);
+    const browser = root.querySelector<HTMLElement>('[data-panel="build"]');
+    if (browser) browser.style.setProperty("--scan-h", `${browser.offsetHeight}px`);
+
+    const st = ScrollTrigger.create({
+      trigger: root,
+      start: "top 12%",
+      end: () => `+=${Math.round(window.innerHeight * 0.55 * n)}`,
+      pin: true,
+      pinSpacing: true,
+      anticipatePin: 1,
+      onUpdate: (self) => {
+        const t = self.progress * n;
+        setStep(Math.min(n - 1, Math.floor(t)));
+        links.forEach((l, k) => l.style.setProperty("--p", String(Math.min(1, Math.max(0, t - k - 0.15)))));
+      },
+    });
+    return () => {
+      st.kill();
+      delete root.dataset.step;
+      steps.forEach((s) => delete s.dataset.on);
+      links.forEach((l) => l.style.removeProperty("--p"));
+    };
+  });
+}
+
+/* ------------------------------------------------------------------ growth (the journey chart) */
+
+/** The two lines draw from left to right as the chart arrives; the pill pops once they have. */
+function growth() {
+  const root = document.querySelector<HTMLElement>("[data-growth]");
+  if (!root || reduced()) return;
+  const clip = root.querySelector<SVGRectElement>("[data-clip]");
+  const pill = root.querySelector<HTMLElement>("[data-pop]");
+  const leader = root.querySelector<SVGPathElement>("[data-leader]");
+  const dots = root.querySelectorAll<SVGCircleElement>("[data-dot]");
+  if (!clip) return;
+  const full = Number(clip.getAttribute("width"));
+  if (root.getBoundingClientRect().top < window.innerHeight * 0.85) return; // already on screen: leave it
+
+  gsap.set(clip, { attr: { width: 0 } });
+  gsap.set(dots, { scale: 0, transformOrigin: "50% 50%" });
+  if (pill) gsap.set(pill, { opacity: 0, scale: 0.6 });
+  if (leader) gsap.set(leader, { opacity: 0 });
+  ScrollTrigger.create({
+    trigger: root,
+    start: "top 78%",
+    once: true,
+    onEnter: () => {
+      const tl = gsap.timeline();
+      tl.to(clip, { attr: { width: full }, duration: 1.6, ease: "power2.inOut" });
+      tl.to(dots, { scale: 1, duration: 0.4, ease: "back.out(2)", stagger: 0.22 }, 0.25);
+      if (leader) tl.to(leader, { opacity: 1, duration: 0.3 }, 1.3);
+      if (pill) tl.to(pill, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.5)", clearProps: "scale" }, 1.4);
+    },
   });
 }
 
