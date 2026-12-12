@@ -50,3 +50,7 @@ PORTFOLIO_UPGRADE_PROMPT.md
 /reference
 # GFPGAN/facexlib weights downloaded next to the portrait script
 /gfpgan/
+# deploy.sh build folders
+.next-new
+.next-prev
+.next-failed

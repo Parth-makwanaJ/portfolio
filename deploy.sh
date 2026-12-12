@@ -8,6 +8,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 PORT="${PORT:-3001}"
+APP_NAME="grafana"   # the pm2 app name in ecosystem.config.js (the server's existing process)
 APP_URL="http://127.0.0.1:${PORT}/"
 
 log() { printf '\n[deploy] %s\n' "$*"; }
@@ -19,19 +20,23 @@ log "installing"
 npm ci --no-audit --no-fund
 
 log "building into .next-new"
-rm -rf .next-new
+# .next/dev holds types the dev server generated for routes that may no longer exist; a stale
+# copy failed the server build once. Neither folder is needed to serve the live site.
+rm -rf .next/dev .next-new
 if ! NEXT_DIST_DIR=.next-new npm run build; then
   log "build failed; the live site is untouched"
   rm -rf .next-new
   exit 1
 fi
+# Next rewrites tsconfig.json when its include list lacks the dist dir; keep the tree clean.
+git checkout -- tsconfig.json
 
 log "swapping the build in"
 rm -rf .next-prev
 [ -d .next ] && mv .next .next-prev
 mv .next-new .next
 
-reload() { pm2 reload ecosystem.config.js --update-env; }
+reload() { pm2 reload ecosystem.config.js --only "$APP_NAME" --update-env; }
 healthy() {
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     sleep 2
