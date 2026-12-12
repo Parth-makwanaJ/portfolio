@@ -13,7 +13,9 @@ import type { AppBurst, BurstShape } from "@/content/site";
 export type BurstLayer = {
   fire: (burst: AppBurst, origin: { x: number; y: number }) => void;
   sweep: () => void;
-  onChange: (fn: (count: number) => void) => void;
+  /** the pieces on the board, how many of them have come to rest in the pile, and the pile's
+   *  highest point (px from the field's top) */
+  onChange: (fn: (count: number, settled: number, top: number) => void) => void;
   destroy: () => void;
 };
 
@@ -36,6 +38,8 @@ const MAX = 60;
 const GRAVITY = 2100; // px/s²
 const COL = 20; // the height map's column width
 const SWEEPER = 104; // its drawn width
+// phones: fewer, larger pieces that read on a small screen, and a larger, slower sweeper
+const M_SWEEPER = 124;
 
 export function createBurstLayer(field: HTMLElement, opts: { mobile: boolean }): BurstLayer {
   const layer = document.createElement("div");
@@ -45,7 +49,9 @@ export function createBurstLayer(field: HTMLElement, opts: { mobile: boolean }):
   let heights: number[] = [];
   let raf = 0;
   let last = 0;
-  let changed: ((n: number) => void) | null = null;
+  let changed: ((n: number, settled: number, top: number) => void) | null = null;
+  const sweeperW = opts.mobile ? M_SWEEPER : SWEEPER;
+  const sweeperSpeed = opts.mobile ? 400 : 620;
   let sweeper: { el: HTMLElement; x: number } | null = null;
 
   const size = () => ({ w: field.clientWidth, h: field.clientHeight });
@@ -69,7 +75,10 @@ export function createBurstLayer(field: HTMLElement, opts: { mobile: boolean }):
   };
   resetHeights();
 
-  const announce = () => changed?.(pieces.filter((p) => !p.fading && !p.swept).length);
+  const announce = () => {
+    const live = pieces.filter((p) => !p.fading && !p.swept);
+    changed?.(live.length, live.filter((p) => p.asleep).length, Math.min(...heights, size().h));
+  };
   const draw = (p: Piece) => {
     p.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.a.toFixed(1)}deg)`;
   };
@@ -130,6 +139,7 @@ export function createBurstLayer(field: HTMLElement, opts: { mobile: boolean }):
             // settle flat-ish
             p.a = Math.round(p.a / 90) * 90 + (((p.a % 90) + 90) % 90 > 45 ? 0 : 0) + (Math.random() - 0.5) * 14;
             rest(p);
+            announce();
           }
         }
       }
@@ -138,10 +148,10 @@ export function createBurstLayer(field: HTMLElement, opts: { mobile: boolean }):
     if (sweeper) {
       active = true;
       const { h } = size();
-      sweeper.x += 620 * dt;
+      sweeper.x += sweeperSpeed * dt;
       sweeper.el.style.transform = `translate(${sweeper.x.toFixed(1)}px, ${(h - 6).toFixed(1)}px) translateY(-100%)`;
       for (const p of pieces) {
-        if (!p.swept && p.x < sweeper.x + SWEEPER * 0.7) {
+        if (!p.swept && p.x < sweeper.x + sweeperW * 0.7) {
           p.swept = true;
           p.asleep = false;
           p.fading = now;
@@ -150,7 +160,7 @@ export function createBurstLayer(field: HTMLElement, opts: { mobile: boolean }):
           p.va = (Math.random() - 0.5) * 900;
         }
       }
-      if (sweeper.x > w + SWEEPER) {
+      if (sweeper.x > w + sweeperW) {
         sweeper.el.remove();
         sweeper = null;
         resetHeights();
@@ -167,11 +177,11 @@ export function createBurstLayer(field: HTMLElement, opts: { mobile: boolean }):
   };
 
   const fire = (burst: AppBurst, origin: { x: number; y: number }) => {
-    const n = opts.mobile ? 6 : 10;
+    const n = opts.mobile ? 5 : 10;
     const tags = opts.mobile ? 2 : 4;
     for (let i = 0; i < n; i++) {
-      const el = i < tags ? makeTag(burst.lines[(i + Math.floor(Math.random() * burst.lines.length)) % burst.lines.length]) : makeShape(burst.shape, burst.colour, burst.colour2, i);
-      el.className = (i < tags ? "burst-tag" : "burst-shape") + " burst-piece";
+      const el = i < tags ? makeTag(burst.lines[(i + Math.floor(Math.random() * burst.lines.length)) % burst.lines.length]) : makeShape(burst.shape, burst.colour, burst.colour2, i, opts.mobile);
+      el.className = (i < tags ? "burst-tag" : "burst-shape") + (opts.mobile && i < tags ? " burst-tag-lg" : "") + " burst-piece";
       layer.append(el);
       const w = el.offsetWidth;
       const h = el.offsetHeight;
@@ -205,11 +215,11 @@ export function createBurstLayer(field: HTMLElement, opts: { mobile: boolean }):
     const el = document.createElement("img");
     el.src = "/images/play/sweeper.webp";
     el.alt = "";
-    el.width = SWEEPER;
-    el.height = Math.round(SWEEPER * 0.62);
+    el.width = sweeperW;
+    el.height = Math.round(sweeperW * 0.62);
     el.className = "burst-sweeper";
     layer.append(el);
-    sweeper = { el, x: -SWEEPER - 20 };
+    sweeper = { el, x: -sweeperW - 20 };
     run();
   };
 
@@ -231,9 +241,9 @@ function makeTag(text: string) {
 }
 
 const NS = "http://www.w3.org/2000/svg";
-function makeShape(shape: BurstShape, colour: string, colour2: string | undefined, i: number) {
+function makeShape(shape: BurstShape, colour: string, colour2: string | undefined, i: number, large: boolean) {
   const el = document.createElement("span");
-  const s = 16 + Math.round(Math.random() * 10);
+  const s = (large ? 22 : 16) + Math.round(Math.random() * 10);
   el.style.width = `${s}px`;
   el.style.height = `${s}px`;
   const c2 = colour2 ?? colour;

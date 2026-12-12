@@ -141,19 +141,54 @@ function processLine() {
 /* ------------------------------------------------------------------ stacks (the process) */
 
 /**
- * Wide screens only: pins "Many stacks, one job." and walks its five steps with the scroll. The
- * CSS draws every state from data-step on the container (and --p on the links between the step
- * pills); this only sets them. Phones, no JavaScript and reduced motion keep the stacked rendering.
+ * Wide screens: pins "Many stacks, one job." and walks its five steps with the scroll. The CSS
+ * draws every state from data-step on the container (and --p on the links between the step pills);
+ * this only sets them. Phones, no JavaScript and reduced motion keep the stacked rendering; on
+ * phones the sticky step row follows the card in view (data-mstep).
  */
 function stacks() {
   const root = document.querySelector<HTMLElement>("[data-stacks]");
-  if (!root || reduced()) return;
+  if (!root) return;
   const steps = Array.from(root.querySelectorAll<HTMLElement>("[data-step-item]"));
   const links = Array.from(root.querySelectorAll<HTMLElement>(".stacks-link"));
   const n = steps.length;
   if (!n) return;
 
   const mm = gsap.matchMedia();
+  // Phones: no pin. The stages are stacked cards under a sticky row of the five steps; the step
+  // whose card is in view is the active one (data-mstep), starting at Listen. A state, not
+  // movement, so reduced motion gets it too.
+  mm.add("(max-width: 47.99rem)", () => {
+    const caps = Array.from(root.querySelectorAll<HTMLElement>("[data-caption]"));
+    let current = -1;
+    const setStep = (i: number) => {
+      if (i === current) return;
+      current = i;
+      root.dataset.mstep = String(i);
+      steps.forEach((s, k) => {
+        if (k === i) s.dataset.mon = "";
+        else delete s.dataset.mon;
+        if (k < i) s.dataset.mdone = "";
+        else delete s.dataset.mdone;
+      });
+    };
+    setStep(0);
+    // the header has slid away by here (heroLift); with reduced motion it stays, so the row sits under it
+    if (!reduced()) root.style.setProperty("--stick-top", "0.75rem");
+    const sts = caps.slice(1).map((c, k) =>
+      ScrollTrigger.create({ trigger: c, start: "top 58%", onEnter: () => setStep(k + 1), onLeaveBack: () => setStep(k) }),
+    );
+    return () => {
+      sts.forEach((st) => st.kill());
+      delete root.dataset.mstep;
+      root.style.removeProperty("--stick-top");
+      steps.forEach((s) => {
+        delete s.dataset.mon;
+        delete s.dataset.mdone;
+      });
+    };
+  });
+  if (reduced()) return;
   mm.add("(min-width: 48rem)", () => {
     let current = -1;
     const setStep = (i: number) => {
@@ -194,12 +229,14 @@ function stacks() {
  * Two scrubbed scenes, one pair of glasses at every scroll position, and nothing in them ever
  * covers text (scripts/check-glasses-path.mjs).
  *
- * 1. The lift-off, inside the hero's own scroll: once the bust is fully in view the hero is pinned
- *    for 1.1 viewports. The real 3D glasses rise straight up off the eyes (portrait-bridge; the
- *    scene puts its canvas over the page meanwhile), the shadow on the face shrinks and fades, the
- *    headline, buttons and stickers go before the glasses reach them, the header slides away, the
- *    bust fades, and the glasses leave through the top of the viewport. Without the live scene
- *    (no WebGL yet) the picture of the glasses makes the same move.
+ * 1. The lift-off: from the moment the bust is fully in view, over 1.1 viewports of scroll (0.8 on
+ *    phones). The real 3D glasses rise straight up off the eyes (portrait-bridge; the scene puts
+ *    its canvas over the page meanwhile), the shadow on the face shrinks and fades, the headline,
+ *    buttons and stickers go before the glasses reach them, the header slides away, the bust fades,
+ *    and the glasses leave through the top of the viewport. Without the live scene (no WebGL yet)
+ *    the picture of the glasses makes the same move. The hero is pinned only for the first part of
+ *    it: the pin ends early enough that the next section's first line arrives while the bust is
+ *    still fading, so the screen is never empty (scripts/check-no-blank.mjs).
  * 2. The landing: when "Many stacks, one job" pins, the picture of the glasses enters from the
  *    top of the viewport and descends into its slot by the heading; the handoff happens while
  *    nothing is on screen. Phones: the slot fades in as the heading arrives.
@@ -214,7 +251,7 @@ function heroLift() {
   const stacks = document.querySelector<HTMLElement>("[data-stacks]");
   const header = document.querySelector<HTMLElement>("body > header, header");
   if (!hero || !wrap || !view || !glasses || !shadow || !slot || !stacks || reduced()) return;
-  const stickers = wrap.querySelectorAll<HTMLElement>(".portrait-sticker, .hero-note");
+  const stickers = wrap.querySelectorAll<HTMLElement>(".portrait-sticker, .hero-note, .hero-words-phone");
   const copy = Array.from(hero.querySelectorAll<HTMLElement>(":scope > h1, :scope > p, :scope > div:not([data-portrait-wrap])"));
   const words = Array.from(hero.querySelectorAll<HTMLElement>("[data-word]")).map((el) => ({ el, f: Number(el.dataset.drift) || 0 }));
 
@@ -313,18 +350,43 @@ function heroLift() {
     }
   };
 
-  ScrollTrigger.create({
+  // The geometry of the lift, read at every refresh. N: the hero's top in the viewport when the
+  // lift starts (the moment the bust is fully in view; at the top of the page when it already is).
+  // L: the scroll distance of the whole lift. P: how long the hero stays pinned: long enough for
+  // the glasses to clear the headline, short enough that the next section's first line arrives
+  // (its reveal fires at 88% of the viewport) at 55% of the lift, while the bust is still fading.
+  const next = (hero.closest(".pin-spacer") ?? hero).nextElementSibling as HTMLElement | null;
+  const nextLine = next?.querySelector<HTMLElement>("[data-reveal], p, h2:not(.sr-only), h3");
+  const geom = () => {
+    const vh = window.innerHeight;
+    const narrow = window.matchMedia("(max-width: 47.99rem)").matches;
+    const N = Math.round(hero.getBoundingClientRect().top - Math.max(0, wrap.getBoundingClientRect().bottom + 8 - vh));
+    const L = Math.round(vh * (narrow ? 0.8 : 1.1));
+    const offset = next && nextLine ? nextLine.getBoundingClientRect().top - next.getBoundingClientRect().top : vh;
+    const P = Math.round(Math.min(L, Math.max(0, 0.55 * L - (N + hero.offsetHeight + offset - 0.88 * vh))));
+    return { N, L, P };
+  };
+  let g = geom();
+  const pin = ScrollTrigger.create({
     trigger: hero,
-    // from the moment the bust is fully in view (at the top of the page on a desktop)
-    start: () => `top ${Math.round(hero.getBoundingClientRect().top - Math.max(0, wrap.getBoundingClientRect().bottom + 8 - window.innerHeight))}px`,
-    end: () => `+=${Math.round(window.innerHeight * 1.1)}`,
+    start: () => {
+      g = geom();
+      return `top ${g.N}px`;
+    },
+    end: () => `+=${g.P}`,
     pin: true,
     pinSpacing: true,
     anticipatePin: 1,
-    scrub: true,
     invalidateOnRefresh: true,
     // Refresh before everything below it: the pin pushes the rest of the page down by its own
     // distance, and ScrollTrigger measures later triggers in creation order unless told to sort.
+    refreshPriority: 2,
+  });
+  ScrollTrigger.create({
+    start: () => pin.start,
+    end: () => pin.start + g.L,
+    scrub: true,
+    invalidateOnRefresh: true,
     refreshPriority: 1,
     onRefresh: (self) => {
       measure();

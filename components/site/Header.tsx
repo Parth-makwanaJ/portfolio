@@ -21,7 +21,7 @@ export function Header() {
     <>
       {/* The bar is fixed; this spacer holds its place so content never shifts. */}
       <div aria-hidden="true" className="h-20 md:h-24" />
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-50">
+      <header className="site-header pointer-events-none fixed inset-x-0 top-0 z-50">
         <div className="container-page flex h-20 items-center justify-between gap-4 md:h-24">
           <Link
             href="/"

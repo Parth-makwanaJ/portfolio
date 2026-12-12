@@ -29,7 +29,7 @@ export function Play() {
           <PlayLazy apps={appThings} items={itemThings}>
             <div className="play" data-auto="" data-static="">
               <div className="play-bar">
-                <span className="sticker p-1">
+                <span className={itemThings.length > 0 ? "sticker p-1" : "play-only sticker p-1"}>
                   <span className="play-tab play-tab-on">Apps</span>
                   {itemThings.length > 0 && <span className="play-tab">Items</span>}
                 </span>
