@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * The portrait in dots. A still (public/portrait/portrait-still.webp, the same dots and glasses,
- * drawn offline) is in the HTML, so it is there without JavaScript, without WebGL and before the
- * scene starts. three.js and the stipple load when the start gate opens: on desktop idle after load or the first input; on phones
+ * The portrait in dots. A still (public/portrait/portrait-still.webp: the scene's own rest frame,
+ * rendered by scripts/render-still.mjs; the glasses are the picture over it, see Hero.tsx) is in
+ * the HTML, so it is there without JavaScript, without WebGL and before the scene starts. The still
+ * and the canvas fill the same 3:4 box, so the handoff does not move a pixel. three.js and the
+ * stipple load when the start gate opens: on desktop idle after load or the first input; on phones
  * the first touch or scroll. The still fades out once the first live frame is drawn.
  * Reduced motion: the still only.
  */
@@ -22,9 +24,10 @@ export function Portrait() {
     let dispose: (() => void) | undefined;
     let cancelled = false;
     const phone = isPhone();
-    // ?portrait=glasses | face: still review views for checking the glasses model
+    // ?portrait=glasses | face: still review views for checking the glasses model; still: the
+    // rest frame for the page's still (scripts/render-still.mjs)
     const dbg = new URLSearchParams(window.location.search).get("portrait");
-    const debug = dbg === "glasses" || dbg === "face" ? dbg : undefined;
+    const debug = dbg === "glasses" || dbg === "face" || dbg === "still" ? dbg : undefined;
     const turn = Number(new URLSearchParams(window.location.search).get("turn") ?? 0) || 0;
     (phone && !debug ? whenInteracted : whenStartAllowed)(() => {
       void import("@/components/hero/portrait-scene").then(async ({ mountPortrait }) => {
@@ -46,11 +49,11 @@ export function Portrait() {
       <img
         src="/portrait/portrait-still.webp"
         alt="Parth Makwana as an engraving in dots: thick dark hair, a beard, a wide smile and clear-framed glasses"
-        width={1000}
-        height={1332}
+        width={960}
+        height={1280}
         decoding="async"
         fetchPriority="high"
-        className="portrait-still absolute inset-0 size-full object-contain"
+        className="portrait-still absolute inset-0 size-full"
       />
     </div>
   );

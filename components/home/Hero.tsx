@@ -17,6 +17,11 @@ import { profile } from "@/content/site";
  * subline, the buttons side by side, a larger bust that starts in the first screen, the sticker and
  * the note above the head, and five smaller code words in the free space beside the face.
  *
+ * The text's measures are in em, not ch: ch is the width of the font's zero, so with the fallback
+ * font (before the web fonts arrive) a ch-wide box changes width and the text rewraps, moving the
+ * bust. In em the box is the same in both, and the fallback faces (globals.css) are tuned to wrap
+ * like the web fonts.
+ *
  * The glasses are also in the page as a picture (public/images/glasses/glasses-front.webp, the
  * cutout of the real pair, the same picture the 3D frame wears), placed exactly over the live ones. It is what lifts off the face
  * as the page scrolls and lands next to the "Many stacks" heading (lib/motion/runtime.ts,
@@ -61,10 +66,10 @@ export function Hero() {
         ))}
       </ul>
 
-      <h1 id="hero-title" className="hero-title relative mx-auto max-w-[23ch] text-display">
+      <h1 id="hero-title" className="hero-title relative mx-auto max-w-[13.662em] text-display">
         I build solid backends, <span className="dim">AI tools &amp; fast websites.</span>
       </h1>
-      <p className="hero-lead relative mx-auto mt-3 max-w-[44ch] text-lead text-fg-muted sm:mt-6">
+      <p className="hero-lead relative mx-auto mt-3 max-w-[29.172em] text-lead text-fg-muted sm:mt-6">
         {profile.jobTitle} in {profile.location.city}, {profile.location.country}.<span className="hero-stack"> Laravel, Node.js, AI, AWS and Shopify.</span>{" "}
         {profile.availability}.
       </p>

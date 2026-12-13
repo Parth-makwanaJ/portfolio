@@ -23,9 +23,17 @@
  * Phones skip the intro (the scene starts on the first touch) and reduced motion never mounts the
  * scene at all (see Portrait.tsx).
  *
- * Then: the whole bust turns gently towards the pointer anywhere on the page (±12° yaw, ±6°
- * pitch, damped) and breathes a little while idle. The loop runs only while the portrait is on
- * screen.
+ * One frame, wherever it is drawn: the still in the page (portrait-still.webp) is this scene's own
+ * rest frame without the glasses (scripts/render-still.mjs renders it from ?portrait=still), the
+ * canvas fills exactly the same 3:4 box, and over the page the canvas is given the same pixel size
+ * it draws at (never width: 100% against innerWidth, which differ by the scrollbar on desktop and
+ * by the toolbar on phones). Only width changes refit: a height-only resize (a phone's toolbar
+ * showing or hiding) changes nothing here.
+ *
+ * Then: with a mouse, the whole bust turns gently towards the pointer anywhere on the page (±12°
+ * yaw, ±6° pitch, damped), from the pointer's place in the viewport only, never from the scroll.
+ * Touch devices have no turn. The dots breathe a little while idle. The loop runs only while the
+ * portrait is on screen.
  */
 
 import * as THREE from "three";
@@ -51,6 +59,9 @@ const YAW = (12 * Math.PI) / 180;
 const TILT = (22 * Math.PI) / 180; // the lift-off: how far the glasses tilt back
 const APPROACH = 0.16; // ...and come towards the camera (units; the bust is 1 unit tall)
 const PITCH = (6 * Math.PI) / 180;
+/** the still's size (scripts/render-still.mjs): 3:4, like the box */
+const STILL_W = 960;
+const STILL_H = 1280;
 
 type Meta = {
   count: number;
@@ -118,8 +129,9 @@ type Options = {
   phone: boolean;
   skipIntro: boolean;
   onLive: () => void;
-  /** review views: the glasses alone, or the face with the glasses, both still and from the front */
-  debug?: "glasses" | "face";
+  /** review views: the glasses alone, or the face with the glasses, both still and from the front;
+   *  "still" renders the rest frame without the glasses at STILL_W x STILL_H for the page's still */
+  debug?: "glasses" | "face" | "still";
   /** review views: a fixed turn of the head, in degrees (positive = to the viewer's right) */
   turn?: number;
 };
@@ -316,8 +328,9 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   picture.anisotropy = 4;
   const { geometry, count } = buildPoints(meta, bin);
 
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.phone ? 1.5 : 2));
+  const still = opts.debug === "still";
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: "high-performance", preserveDrawingBuffer: still });
+  renderer.setPixelRatio(still ? 1 : Math.min(window.devicePixelRatio, opts.phone ? 1.5 : 2));
   renderer.setClearColor(0xffffff, 0);
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
@@ -396,24 +409,34 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     canvas.style.cssText = "position:absolute;inset:0;";
     container.append(canvas);
   };
+  // over the page the canvas has an explicit pixel size, the size it draws at: the width of the
+  // page without the scrollbar, and the height of the viewport in the intro or down to the box's
+  // bottom in the lift (the glasses only go up from there)
+  let overH = 0;
   const placeOverPage = () => {
-    canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40;";
+    overH = 0;
+    canvas.style.cssText = "position:fixed;left:0;top:0;pointer-events:none;z-index:40;";
     document.body.append(canvas);
   };
 
-  /** Sizes the renderer and camera. In the intro the camera's view offset puts the portrait's
+  let fits = 0;
+  /** Sizes the renderer and camera. Over the page the camera's view offset puts the portrait's
    *  box exactly where it is on screen, so the picture is the same in both placements. */
   const resize = () => {
-    const r = container.getBoundingClientRect();
+    const r = still ? { left: 0, top: 0, width: STILL_W, height: STILL_H, bottom: STILL_H } : container.getBoundingClientRect();
     const bw = Math.round(r.width);
     const bh = Math.round(r.height);
     if (!bw || !bh) return;
-    camera.aspect = bw / bh;
+    fits++;
+    camera.aspect = r.width / r.height;
     if (overPage()) {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vw = document.documentElement.clientWidth;
+      overH = intro ? document.documentElement.clientHeight : Math.max(overH, Math.ceil(r.bottom), 1);
+      const vh = overH;
       renderer.setSize(vw, vh, false);
-      camera.setViewOffset(bw, bh, -r.left, -r.top, vw, vh);
+      canvas.style.width = `${vw}px`;
+      canvas.style.height = `${vh}px`;
+      camera.setViewOffset(r.width, r.height, -r.left, -r.top, vw, vh);
       // the scatter covers the viewport: its centre and size in world units
       const u = unitsAcrossBox / bh;
       uniforms.uScatterC.value.set((vw / 2 - (r.left + bw / 2)) * u, -(vh / 2 - (r.top + bh / 2)) * u);
@@ -441,7 +464,13 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     if (!running) renderer.render(scene, camera);
   });
   ro.observe(container);
+  // the box itself only changes with the width (ResizeObserver above); over the page, only the
+  // width matters too, except in the intro, which covers the viewport
+  let lastWidth = document.documentElement.clientWidth;
   const onWindowResize = () => {
+    const w = document.documentElement.clientWidth;
+    if (w === lastWidth && !intro) return;
+    lastWidth = w;
     if (overPage()) resize();
   };
   window.addEventListener("resize", onWindowResize);
@@ -500,12 +529,12 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   })();
   /** the frame's box on screen right now, in viewport pixels (scripts/check-glasses-path.mjs) */
   const screenRect = () => {
-    const r = container.getBoundingClientRect();
-    const full = overPage();
-    const W = full ? window.innerWidth : r.width;
-    const H = full ? window.innerHeight : r.height;
-    const ox = full ? 0 : r.left;
-    const oy = full ? 0 : r.top;
+    // through the canvas's CSS box, wherever it is (in the box, or over the page)
+    const c = canvas.getBoundingClientRect();
+    const W = c.width;
+    const H = c.height;
+    const ox = c.left;
+    const oy = c.top;
     const box = new THREE.Box2();
     const pos = glasses.face.geometry.getAttribute("position") as THREE.BufferAttribute;
     const v = new THREE.Vector3();
@@ -516,9 +545,31 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     return { left: box.min.x, top: box.min.y, right: box.max.x, bottom: box.max.y };
   };
 
+  /** the dots' bounding box on screen, in viewport px: projected through the camera and mapped onto
+   *  the canvas's CSS box, which is what the browser shows (it stretches the drawing to that box) */
+  geometry.computeBoundingBox();
+  const bb = geometry.boundingBox!;
+  const bustRect = () => {
+    const c = canvas.getBoundingClientRect();
+    group.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const v = new THREE.Vector3();
+    for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+      v.set(x, y, z).applyMatrix4(group.matrixWorld).project(camera);
+      const sx = c.left + ((v.x + 1) / 2) * c.width;
+      const sy = c.top + ((1 - v.y) / 2) * c.height;
+      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+    }
+    return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+  };
+
   // ---- loop
   const timer = new THREE.Timer();
   timer.connect(document);
+  // checks (and the still): no breathing, and unless keepTurn, no turn either
+  let held = still;
+  let keepTurn = false;
   let running = false;
   let live = false;
   let visible = true;
@@ -527,7 +578,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
   const frame = () => {
     timer.update();
-    const t = timer.getElapsed();
+    const t = held ? 0 : timer.getElapsed();
     uniforms.uTime.value = t;
     if (intro) {
       // the box may have scrolled or the window changed: keep the portrait on its box
@@ -542,20 +593,19 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     const settled = uniforms.uAssemble.value;
     // the glasses grow out of the nose bridge as the last dots land
     const gs = easeOut((settled - 0.72) / 0.28);
-    glasses.group.visible = gs > 0.01 && lift < 1;
+    glasses.group.visible = !still && gs > 0.01 && lift < 1;
     glasses.group.scale.setScalar(Math.max(gs, 0.001));
-    if (fine) {
+    if (held && !keepTurn) {
+      free.x = free.y = 0;
+    } else if (fine) {
       free.y += (target.x * YAW * settled - free.y) * 0.05;
       free.x += (-target.y * PITCH * settled - free.x) * 0.05;
     } else if (opts.debug) {
       free.y = ((opts.turn ?? 0) * Math.PI) / 180;
-    } else {
-      free.y = Math.sin(t * 0.4) * YAW * 0.6;
-      free.x = Math.sin(t * 0.27) * PITCH * 0.5;
     }
-    // the turn is scaled down by the lift, so the glasses rise straight
-    group.rotation.y = free.y * (1 - lift);
-    group.rotation.x = free.x * (1 - lift);
+    // the turn follows the pointer only: the scroll (and the lift) never changes it
+    group.rotation.y = free.y;
+    group.rotation.x = free.x;
     const bump = Math.sin(Math.PI * Math.min(1, lift / 0.8)); // the tilt: none, back, none again near the top
     glasses.group.position.set(glassesRest.x, glassesRest.y + riseFor(lift), glassesRest.z + APPROACH * Math.min(1, lift / 0.6));
     glasses.group.rotation.x = -TILT * bump;
@@ -609,8 +659,18 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
       sprite,
       glasses: () => ({ visible: live && glasses.group.visible, opacity: opts.phone ? 1 - lift : 1, rect: screenRect() }),
       bust: () => (live ? 1 - uniforms.uFade.value : 0),
+      // scripts/check-hero-stable.mjs: the dots' box on screen, how often the scene has refitted,
+      // and the rest frame (no breathing, no turn) for pixel comparisons
+      bustRect,
+      fits: () => fits,
+      hold: (on: boolean, turn = false) => {
+        held = on;
+        keepTurn = turn;
+        if (!running) renderer.render(scene, camera);
+      },
     },
   });
+  if (still) Object.assign(window, { __portraitStill: () => canvas.toDataURL("image/png") });
 
   return () => {
     stop();

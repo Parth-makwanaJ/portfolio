@@ -14,7 +14,8 @@ Usage:
 Writes to <out dir>:
   portrait.bin   points: per point x, y (uint16, map px * 16), z (uint8, depth), tone (uint8)
   portrait.json  count, map size, eye and nose-bridge landmarks (map px + depth), pupillary distance
-  portrait-still.webp   the same points drawn on white, with the glasses, for no-JS / reduced motion
+  portrait-still.webp   a quick preview of the points; the page's still is rendered from the live
+                        scene instead (scripts/render-still.mjs), so run that after this
 
 Pipeline: MediaPipe multiclass segmentation keys the person (hair, face, body skin, clothes);
 the hand and phone are dropped; the bust is cropped with the face centred and the far shoulder

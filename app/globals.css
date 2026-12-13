@@ -19,13 +19,16 @@
   src: url(/fonts/bricolage-subset.woff2) format("woff2");
   unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2192;
 }
+/* The fallbacks are tuned so the text wraps as it will in the web fonts (same widths, same line
+   boxes): until the fonts arrive nothing above the hero's bust may move it. Measured on the page's
+   own text; the overrides are divided by size-adjust, which scales them too. */
 @font-face {
   font-family: "Bricolage Fallback";
   src: local("Arial Black"), local("Arial");
-  ascent-override: 92%;
-  descent-override: 24%;
+  ascent-override: 122.27%;
+  descent-override: 31.9%;
   line-gap-override: 0%;
-  size-adjust: 103%;
+  size-adjust: 77.5%;
 }
 @font-face {
   font-family: "Geist";
@@ -46,10 +49,10 @@
 @font-face {
   font-family: "Geist Fallback";
   src: local("Arial");
-  ascent-override: 95.94%;
-  descent-override: 28.16%;
+  ascent-override: 99.51%;
+  descent-override: 29.21%;
   line-gap-override: 0%;
-  size-adjust: 104.76%;
+  size-adjust: 101%;
 }
 
 /* ==========================================================================
@@ -467,6 +470,11 @@ body {
   fill: currentColor;
 }
 
+/* the bust's box: 3:4 from the width (Hero.tsx), and never taller than 72% of the small viewport
+   height, which a phone's toolbar does not change. The still and the canvas both fill it. */
+.portrait-wrap {
+  max-width: 54svh;
+}
 .portrait-still {
   transition: opacity 500ms var(--ease-out-brand);
 }
@@ -611,7 +619,7 @@ body {
   .hero .hero-lead {
     font-size: 0.97rem;
     line-height: 1.45;
-    max-width: 34ch;
+    max-width: 22.542em; /* 34ch of Geist, in a unit the fallback font does not change */
   }
   .hero-stack {
     display: none;
@@ -721,8 +729,10 @@ body {
   z-index: 3;
   transform-origin: 0 0;
 }
+/* the handoff: the picture fades out with the still while the live glasses take over */
 .portrait-wrap:has(.portrait[data-live]) .hero-glasses {
   opacity: 0;
+  transition: opacity 500ms var(--ease-out-brand);
 }
 .hero-glasses[data-flying] {
   position: fixed;
