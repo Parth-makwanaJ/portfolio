@@ -8,13 +8,16 @@ import { FirstCover } from "@/components/transition/FirstCover";
 import { PageTransition } from "@/components/transition/PageTransition";
 import { imageCdn, site } from "@/content/site";
 
-// Before paint: marks JS as available, so effects only ever hide content when JS is running; marks
-// a repeat load in this tab session (html.pt-seen), which skips the first-load cover; and catches
-// back / forward before Next.js does, so the page transition can cover the page first
+// Before paint: marks JS as available, so effects only ever hide content when JS is running (the
+// load cover and its pop-in need html.js, so without JS the page simply shows); marks the load's
+// pop-in as done (html.pt-popped) once the cover has gone, so pages that client navigations bring
+// in are left to the page transition's own pop-in; and catches back / forward before Next.js
+// does, so the page transition can cover the page first
 // (components/transition/PageTransition.tsx answers window.__ptPop; true means it took the event).
 const jsScript = [
   "var d=document.documentElement;d.classList.add('js');",
-  "try{sessionStorage.getItem('pt-seen')?d.classList.add('pt-seen'):sessionStorage.setItem('pt-seen','1')}catch(e){d.classList.add('pt-seen')}",
+  "var p=function(){d.classList.add('pt-popped')};",
+  "addEventListener('animationend',function(e){e.animationName=='pt-gone'&&setTimeout(p,400)});setTimeout(p,6000);",
   "addEventListener('popstate',function(e){var h=window.__ptPop;if(h&&!e.__ptPass&&h(e.state))e.stopImmediatePropagation()},true)",
 ].join("");
 

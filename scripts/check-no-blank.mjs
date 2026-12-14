@@ -5,8 +5,9 @@
 // only while its bust or glasses are drawn (window.__portrait). The page transition's blue brush
 // stroke (components/transition/) counts while it is on screen: a blue cover frame is content.
 // Not counted: the fixed header, and anything aria-hidden except pictures.
-// Also samples every 50 ms through the first load (under its cover) and a navigation from home to
-// /work, so no frame between the cover and the new page is empty.
+// Also samples every 50 ms through a full load of home (under its cover), a navigation from home to
+// /work, and reloads of /work and /about (every full load is covered), so no frame between the
+// cover and the page is empty.
 // Usage: node scripts/check-no-blank.mjs [baseUrl]
 import { chromium } from "playwright";
 
@@ -88,6 +89,11 @@ for (const [width, height, mobile] of [[1440, 900, false], [390, 844, true]]) {
     await page.getByRole("dialog").getByRole("link", { name: /^work$/i }).click();
   });
   await sample("navigation to /work", 2000);
+  for (const path of ["/work", "/about"]) {
+    await page.goto(base + path, { waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "commit" });
+    await sample(`reload of ${path}`, 1500);
+  }
   await page.goto(base + "/", { waitUntil: "networkidle" });
   if (mobile) await page.touchscreen.tap(width / 2, 120);
   else await page.mouse.move(width / 2, height * 0.6);

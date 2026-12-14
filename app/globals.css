@@ -487,7 +487,7 @@ body {
   height: 100%;
 }
 .portrait-sticker {
-  animation: sticker-in 600ms var(--ease-spring) both;
+  animation: sticker-in 600ms var(--ease-spring) var(--load-wait) both;
 }
 /* the bust (still and live scene): the scroll runtime fades and blurs it as the glasses lift */
 .portrait-view {
@@ -497,7 +497,7 @@ body {
 /* the waving hand in the "Hi" sticker */
 .hero-hand {
   transform-origin: 70% 90%;
-  animation: hand-wave 1.4s ease-in-out 1.1s 2;
+  animation: hand-wave 1.4s ease-in-out calc(1.1s + var(--load-wait)) 2;
 }
 @keyframes hand-wave {
   0%,
@@ -523,7 +523,7 @@ body {
   line-height: 1;
   color: var(--blue);
   transform: rotate(-6deg);
-  animation: note-in 500ms var(--ease-out-brand) 1s both;
+  animation: note-in 500ms var(--ease-out-brand) calc(1s + var(--load-wait)) both;
   z-index: 2;
 }
 @media (min-width: 48rem) {
@@ -559,11 +559,11 @@ body {
 .hero-arrow-head {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: draw 650ms var(--ease-out-brand) 1.45s forwards;
+  animation: draw 650ms var(--ease-out-brand) calc(1.45s + var(--load-wait)) forwards;
 }
 .hero-arrow-head {
   animation-duration: 250ms;
-  animation-delay: 2.05s;
+  animation-delay: calc(2.05s + var(--load-wait));
 }
 @keyframes draw {
   to {
@@ -992,12 +992,33 @@ textarea,
     transform: translateY(6px) rotate(3deg);
   }
 }
-/* The first load in a tab session (FirstCover.tsx): painted covered, the stroke draws itself away
-   at once (120 ms in, 520 ms long: gone 640 ms after its style is first worked out, which is at or
-   a little before the first paint), no script involved. It never takes clicks, and the whole cover
-   is hidden at the end. */
+/* Every full page load (FirstCover.tsx): painted covered, the stroke draws itself away at once
+   (120 ms in, 520 ms long: gone 640 ms after its style is first worked out, which is at or a little
+   before the first paint), no script involved. It never takes clicks, and the whole cover is hidden
+   at the end. Then the page pops in, as after a navigation (run.ts popIn) but in CSS: the headline,
+   then the stickers, then the pictures, from 600 to 980 ms. The hero's own entrances (sticker,
+   note, arrow) wait for the cover too (--load-wait); its bust starts after it (afterFirstCover).
+   html.pt-popped (set once the pop-in is over: afterFirstCover in start-gate.ts, the layout's
+   script as a fallback, or a navigation) ends it, so nothing a client navigation brings in pops
+   twice. Without JS there is no html.js:
+   no cover, no pop-in, nothing hidden. */
+:root {
+  --load-wait: 0s;
+}
 @media (prefers-reduced-motion: no-preference) {
-  html.js:not(.pt-seen) .pt-first {
+  html.js {
+    --load-wait: 560ms;
+  }
+  html.js:not(.pt-popped) main :is(.sticker, img, video):not([data-portrait-wrap] *) {
+    animation: pt-pop 260ms cubic-bezier(0.3, 0.7, 0.4, 1) 720ms backwards;
+  }
+  html.js:not(.pt-popped) main .sticker:not([data-portrait-wrap] *) {
+    animation-delay: 660ms;
+  }
+  html.js:not(.pt-popped) main h1 {
+    animation: pt-pop-head 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 600ms backwards;
+  }
+  html.js .pt-first {
     display: block;
     pointer-events: none;
     animation: pt-gone 0s linear 640ms forwards;
@@ -1021,6 +1042,22 @@ textarea,
 @keyframes pt-away {
   to {
     stroke-dashoffset: -1.002;
+  }
+}
+@keyframes pt-pop {
+  from {
+    opacity: 0;
+    scale: 0.82;
+  }
+  70% {
+    opacity: 1;
+    scale: 1.04;
+  }
+}
+@keyframes pt-pop-head {
+  from {
+    opacity: 0;
+    translate: 0 18px;
   }
 }
 @keyframes pt-gone {

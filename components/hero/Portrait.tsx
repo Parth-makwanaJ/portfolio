@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { runtimeSet } from "@/lib/motion/portrait-bridge";
 import { afterFirstCover, isPhone, whenInteracted, whenStartAllowed } from "@/lib/motion/start-gate";
 
 export function Portrait() {
@@ -30,13 +31,17 @@ export function Portrait() {
     const debug = dbg === "glasses" || dbg === "face" || dbg === "still" ? dbg : undefined;
     const turn = Number(new URLSearchParams(window.location.search).get("turn") ?? 0) || 0;
     (phone && !debug ? whenInteracted : whenStartAllowed)(() => {
-      void import("@/components/hero/portrait-scene").then(async ({ mountPortrait }) => {
+      // the scene (three.js) is the heaviest thing on the page to load and start: it waits for the
+      // load cover and the page's pop-in to be over, so it never stalls them, and the fly-in
+      // starts after them; it mounts once the scroll runtime has set up the page (or 3 s on)
+      afterFirstCover(() => {
         if (cancelled) return;
-        // the fly-in waits for the first-load cover to be gone (loading the scene does not)
-        await new Promise<void>((r) => afterFirstCover(r));
-        if (cancelled) return;
-        dispose = await mountPortrait(el, { phone, skipIntro: phone || !!debug, debug, turn, onLive: () => el.setAttribute("data-live", "") });
-        if (cancelled) dispose?.();
+        void import("@/components/hero/portrait-scene").then(async ({ mountPortrait }) => {
+          if (!debug) await Promise.race([runtimeSet, new Promise((r) => setTimeout(r, 3000))]);
+          if (cancelled) return;
+          dispose = await mountPortrait(el, { phone, skipIntro: phone || !!debug, debug, turn, onLive: () => el.setAttribute("data-live", "") });
+          if (cancelled) dispose?.();
+        });
       });
     });
     return () => {

@@ -51,78 +51,82 @@ const phoneWords: [string, number, number][] = [
 ];
 
 export function Hero() {
+  // the scroll runtime pins the hero inside this, its own spacer (runtime.ts heroLift), so the hero
+  // never moves in the DOM: moving it would restart its entrances and the load pop-in
   return (
-    <section id="hero" data-hero aria-labelledby="hero-title" className="hero container-page relative pt-2 text-center sm:pt-6 md:pt-10">
-      <ul aria-hidden="true" className="hero-words">
-        {words.map(([text, x, y, size, drift], i) => (
-          <li
-            key={text}
-            data-word
-            data-drift={drift}
-            style={{ "--x": `${x}%`, "--y": `${y}%`, "--s": `${size}rem`, "--i": i } as React.CSSProperties}
-          >
-            {text}
-          </li>
-        ))}
-      </ul>
-
-      <h1 id="hero-title" className="hero-title relative mx-auto max-w-[13.662em] text-display">
-        I build solid backends, <span className="dim">AI tools &amp; fast websites.</span>
-      </h1>
-      <p className="hero-lead relative mx-auto mt-3 max-w-[29.172em] text-lead text-fg-muted sm:mt-6">
-        {profile.jobTitle} in {profile.location.city}, {profile.location.country}.<span className="hero-stack"> Laravel, Node.js, AI, AWS and Shopify.</span>{" "}
-        {profile.availability}.
-      </p>
-      <div className="hero-ctas relative mt-5 flex flex-row flex-wrap items-center justify-center gap-3 sm:mt-8">
-        <MagneticButton href="/contact">Start a project</MagneticButton>
-        <Link href="/work" className="btn btn-ghost min-h-14 px-7 text-base">
-          See the work
-        </Link>
-      </div>
-
-      <div data-portrait-wrap className="portrait-wrap relative mx-auto mt-2 w-[min(100%,23rem)] sm:mt-10 sm:w-[min(100%,20rem)] md:w-[22rem]">
-        {/* phones: a few code words in the free space beside the face (the runtime fades them with the stickers) */}
-        <ul aria-hidden="true" className="hero-words-phone">
-          {phoneWords.map(([text, x, y], i) => (
-            <li key={text} style={{ "--x": `${x}%`, "--y": `${y}%`, "--i": i } as React.CSSProperties}>
+    <div data-hero-spacer>
+      <section id="hero" data-hero aria-labelledby="hero-title" className="hero container-page relative pt-2 text-center sm:pt-6 md:pt-10">
+        <ul aria-hidden="true" className="hero-words">
+          {words.map(([text, x, y, size, drift], i) => (
+            <li
+              key={text}
+              data-word
+              data-drift={drift}
+              style={{ "--x": `${x}%`, "--y": `${y}%`, "--s": `${size}rem`, "--i": i } as React.CSSProperties}
+            >
               {text}
             </li>
           ))}
         </ul>
-        <div data-portrait-view className="portrait-view">
-          <Portrait />
+
+        <h1 id="hero-title" className="hero-title relative mx-auto max-w-[13.662em] text-display">
+          I build solid backends, <span className="dim">AI tools &amp; fast websites.</span>
+        </h1>
+        <p className="hero-lead relative mx-auto mt-3 max-w-[29.172em] text-lead text-fg-muted sm:mt-6">
+          {profile.jobTitle} in {profile.location.city}, {profile.location.country}.<span className="hero-stack"> Laravel, Node.js, AI, AWS and Shopify.</span>{" "}
+          {profile.availability}.
+        </p>
+        <div className="hero-ctas relative mt-5 flex flex-row flex-wrap items-center justify-center gap-3 sm:mt-8">
+          <MagneticButton href="/contact">Start a project</MagneticButton>
+          <Link href="/work" className="btn btn-ghost min-h-14 px-7 text-base">
+            See the work
+          </Link>
         </div>
 
-        {/* the shadow the glasses cast on the face as they lift (the runtime fades it in) */}
-        <span data-hero-shadow aria-hidden="true" className="hero-glasses-shadow" style={{ left: `${G.x * 100}%`, top: `${(G.y + G.h * 0.2) * 100}%`, width: `${G.w * 100}%` }} />
-        {/* eslint-disable-next-line @next/next/no-img-element -- a local still; the custom loader is for the CDN */}
-        <img
-          data-hero-glasses
-          src="/images/glasses/glasses-front.webp"
-          srcSet="/images/glasses/glasses-front@2x.webp 2x"
-          alt=""
-          width={480}
-          height={G.px[1]}
-          decoding="async"
-          className="hero-glasses"
-          style={{ left: `${G.x * 100}%`, top: `${G.y * 100}%`, width: `${G.w * 100}%` }}
-        />
+        <div data-portrait-wrap className="portrait-wrap relative mx-auto mt-2 w-[min(100%,23rem)] sm:mt-10 sm:w-[min(100%,20rem)] md:w-[22rem]">
+          {/* phones: a few code words in the free space beside the face (the runtime fades them with the stickers) */}
+          <ul aria-hidden="true" className="hero-words-phone">
+            {phoneWords.map(([text, x, y], i) => (
+              <li key={text} style={{ "--x": `${x}%`, "--y": `${y}%`, "--i": i } as React.CSSProperties}>
+                {text}
+              </li>
+            ))}
+          </ul>
+          <div data-portrait-view className="portrait-view">
+            <Portrait />
+          </div>
 
-        <p className="portrait-sticker sticker sticker-lime absolute top-[9%] right-[-2%] rotate-6 gap-2 pr-2.5 text-base [--tilt:6deg] sm:right-[-4%] sm:text-[1.0625rem]">
-          Hi, I&apos;m {profile.firstName}
-          <Hand aria-hidden="true" className="hero-hand size-6 text-blue" strokeWidth={2.25} />
-        </p>
+          {/* the shadow the glasses cast on the face as they lift (the runtime fades it in) */}
+          <span data-hero-shadow aria-hidden="true" className="hero-glasses-shadow" style={{ left: `${G.x * 100}%`, top: `${(G.y + G.h * 0.2) * 100}%`, width: `${G.w * 100}%` }} />
+          {/* eslint-disable-next-line @next/next/no-img-element -- a local still; the custom loader is for the CDN */}
+          <img
+            data-hero-glasses
+            src="/images/glasses/glasses-front.webp"
+            srcSet="/images/glasses/glasses-front@2x.webp 2x"
+            alt=""
+            width={480}
+            height={G.px[1]}
+            decoding="async"
+            className="hero-glasses"
+            style={{ left: `${G.x * 100}%`, top: `${G.y * 100}%`, width: `${G.w * 100}%` }}
+          />
 
-        {/* the handwritten note, with an arrow that draws itself after the stickers have landed */}
-        <p className="hero-note absolute top-[54%] left-[-4%] w-[8.25rem] text-left md:top-[46%] md:left-[-50%] md:w-[13.5rem]">
-          <span className="block">{profile.name},</span>
-          <span className="block pl-[1.2em]">for the paperwork</span>
-          <svg aria-hidden="true" viewBox="0 0 120 60" className="hero-arrow">
-            <path className="hero-arrow-line" pathLength={1} d="M6 6 C 22 44, 60 58, 112 30" />
-            <path className="hero-arrow-head" pathLength={1} d="M98 18 L113 30 L97 40" />
-          </svg>
-        </p>
-      </div>
-    </section>
+          <p className="portrait-sticker sticker sticker-lime absolute top-[9%] right-[-2%] rotate-6 gap-2 pr-2.5 text-base [--tilt:6deg] sm:right-[-4%] sm:text-[1.0625rem]">
+            Hi, I&apos;m {profile.firstName}
+            <Hand aria-hidden="true" className="hero-hand size-6 text-blue" strokeWidth={2.25} />
+          </p>
+
+          {/* the handwritten note, with an arrow that draws itself after the stickers have landed */}
+          <p className="hero-note absolute top-[54%] left-[-4%] w-[8.25rem] text-left md:top-[46%] md:left-[-50%] md:w-[13.5rem]">
+            <span className="block">{profile.name},</span>
+            <span className="block pl-[1.2em]">for the paperwork</span>
+            <svg aria-hidden="true" viewBox="0 0 120 60" className="hero-arrow">
+              <path className="hero-arrow-line" pathLength={1} d="M6 6 C 22 44, 60 58, 112 30" />
+              <path className="hero-arrow-head" pathLength={1} d="M98 18 L113 30 L97 40" />
+            </svg>
+          </p>
+        </div>
+      </section>
+    </div>
   );
 }

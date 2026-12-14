@@ -17,6 +17,14 @@ export function onLift(fn: Listener | null) {
   fn?.(current);
 }
 
+/** The scroll runtime has set up the page (the hero's pin and its spacer): the scene mounts after
+ *  that, so it measures the hero as it will stay. */
+let pageSet: () => void = () => {};
+export const runtimeSet = new Promise<void>((r) => (pageSet = r));
+export function markRuntimeSet() {
+  pageSet();
+}
+
 export function setLift(s: LiftState) {
   if (s.rise === current.rise && s.fade === current.fade) return;
   current = s;
