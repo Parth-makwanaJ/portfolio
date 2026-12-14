@@ -353,7 +353,7 @@ function heroLift() {
   // L: the scroll distance of the whole lift. P: how long the hero stays pinned: long enough for
   // the glasses to clear the headline, short enough that the next section's first line arrives
   // (its reveal fires at 88% of the viewport) at 55% of the lift, while the bust is still fading.
-  const next = (hero.closest(".pin-spacer") ?? hero).nextElementSibling as HTMLElement | null;
+  const next = (hero.closest("[data-hero-spacer], .pin-spacer") ?? hero).nextElementSibling as HTMLElement | null;
   const nextLine = next?.querySelector<HTMLElement>("[data-reveal], p, h2:not(.sr-only), h3");
   const geom = () => {
     const vh = window.innerHeight;
@@ -374,6 +374,9 @@ function heroLift() {
     end: () => `+=${g.P}`,
     pin: true,
     pinSpacing: true,
+    // the hero's own wrapper (Hero.tsx) as the spacer: ScrollTrigger then never moves the hero in
+    // the DOM, which would restart its CSS entrances (the sticker, the note, the load pop-in)
+    pinSpacer: hero.parentElement?.matches("[data-hero-spacer]") ? hero.parentElement : undefined,
     anticipatePin: 1,
     invalidateOnRefresh: true,
     // Refresh before everything below it: the pin pushes the rest of the page down by its own

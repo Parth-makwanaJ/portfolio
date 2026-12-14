@@ -45,13 +45,24 @@ export const whenStartAllowed = gate(IDLE_OR_INPUT, true);
 export const whenInteracted = gate(INPUT, false);
 
 /**
- * Runs `cb` once the first-load cover (components/transition/FirstCover.tsx) has drawn itself away,
- * or now if there is none (a repeat load, reduced motion, or it is done): the hero's dot fly-in
- * starts after it, never underneath it.
+ * Runs `cb` once the load cover (components/transition/FirstCover.tsx) has drawn itself away and the
+ * page has popped in, or now if there is none (reduced motion, or they are done, as after a client
+ * navigation): the hero's dot fly-in starts after them, never underneath them.
  */
 export function afterFirstCover(cb: () => void) {
   const el = document.querySelector<HTMLElement>(".pt-first");
-  const anims = el && getComputedStyle(el).display !== "none" ? el.getAnimations({ subtree: true }) : [];
-  if (!anims.length) return cb();
-  void Promise.all(anims.map((a) => a.finished)).then(cb, cb);
+  if (!el || getComputedStyle(el).display === "none") return cb();
+  // the cover, and the page's pop-in after it (globals.css pt-pop): the scene's first frames are
+  // heavy, so it waits for both rather than stalling them
+  const anims = [
+    ...el.getAnimations({ subtree: true }),
+    ...document.getAnimations().filter((a) => (a as CSSAnimation).animationName?.startsWith("pt-pop")),
+  ];
+  const done = () => {
+    document.documentElement.classList.add("pt-popped"); // the load pop-in is over (globals.css)
+    cb();
+  };
+  if (!anims.length) return done();
+  // allSettled: an animation cancelled on the way (its element replaced) rejects; wait for the rest
+  void Promise.allSettled(anims.map((a) => a.finished)).then(done);
 }

@@ -84,7 +84,7 @@ function popIn(delay: number) {
   const vh = window.innerHeight;
   const items = Array.from(document.querySelectorAll<HTMLElement>("main h1, main .sticker, main img, main video"))
     .filter((n) => {
-      if (n.closest(".portrait, [aria-hidden='true'] .portrait, .pt")) return false; // the bust has its own entrance
+      if (n.closest("[data-portrait-wrap], .pt")) return false; // the bust, its glasses and its stickers have their own entrance
       const r = n.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.top < vh && r.bottom > 0;
     })
@@ -122,6 +122,8 @@ async function run(kind: "push" | "pop", target: string, change: () => void) {
   // the page under the cover is about to go: anything drawing every frame (the hero's 3D scene)
   // can stop now and leave the frames to the stroke
   window.dispatchEvent(new Event("pt:cover"));
+  // the load's own pop-in (globals.css) is over by now; the page this brings in pops in from here
+  document.documentElement.classList.add("pt-popped");
   el!.dataset.on = "";
   await stroke(1.002, 0, t.cover, EASE_IN);
 
