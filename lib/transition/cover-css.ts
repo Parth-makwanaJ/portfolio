@@ -30,9 +30,9 @@ export const COVER_CSS = `
 .pt[data-on]{display:block}
 .pt-first-tall{display:none}
 @media (max-aspect-ratio:999/1000){.pt-first-wide{display:none}.pt-first-tall{display:block}}
-.pt-loader{position:absolute;top:50%;left:50%;display:flex;align-items:center;justify-content:center;width:clamp(6.75rem,17vmin,9rem);aspect-ratio:2.1;margin:-1.75rem 0 0;padding:0 1rem;box-sizing:border-box;border-radius:999px;background:#fff;box-shadow:0 .75rem 1.75rem rgb(6 14 80/.35),0 .125rem .25rem rgb(6 14 80/.25);translate:-50% -50%;rotate:-4deg;opacity:0;transition:opacity 150ms cubic-bezier(.2,.8,.2,1)}
+.pt-loader{position:absolute;top:50%;left:50%;display:flex;align-items:center;justify-content:center;width:clamp(6.75rem,17vmin,9rem);aspect-ratio:2.1;margin:-1.75rem 0 0;padding:0 1.1rem;box-sizing:border-box;border-radius:999px;background:#fff;box-shadow:0 .75rem 1.75rem rgb(6 14 80/.35),0 .125rem .25rem rgb(6 14 80/.25);translate:-50% -50%;rotate:-4deg;opacity:0;transition:opacity 150ms cubic-bezier(.2,.8,.2,1)}
 :is(.pt,.pt-first) .pt-loader svg{position:static;display:block;width:100%;height:auto;overflow:visible}
-:is(.pt,.pt-first) .pt-loader path{fill:none;stroke:#161616;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-dashoffset:0;animation:none}
+:is(.pt,.pt-first) .pt-loader path{fill:#161616;stroke:none;stroke-dasharray:none;stroke-dashoffset:0;animation:none}
 .pt[data-wait] .pt-loader{opacity:1;animation:pt-bob 900ms ease-in-out infinite alternate}
 @keyframes pt-bob{from{transform:translateY(-6px) rotate(-3deg)}to{transform:translateY(6px) rotate(3deg)}}
 @keyframes pt-away{to{stroke-dashoffset:-1.002}}

@@ -350,6 +350,7 @@ function makeShape(shape: BurstShape, colour: string, colour2: string | undefine
       ? `<path d="M9 18.5V5.5l11-2.5v13" fill="none" stroke="${colour}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="6" cy="18.5" r="3.2" fill="${colour}"/><circle cx="17" cy="16" r="3.2" fill="${colour}"/>`
       : `<path d="M14 18V3.5c1.5 2.8 5 3.6 5 7.5" fill="none" stroke="${colour}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10.5" cy="18" r="3.6" fill="${colour}"/>`,
     wave: `<path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4" stroke="${colour}" stroke-width="2.8" stroke-linecap="round"/>`,
+    lens: `<circle cx="10" cy="10" r="6.5" fill="${alt}" fill-opacity=".14" stroke="${alt}" stroke-width="3"/><path d="M15 15l6 6" stroke="${alt}" stroke-width="3.4" stroke-linecap="round"/>`,
     key: `<rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="${alt}"/><rect x="5" y="4.5" width="14" height="13" rx="3" fill="#fff" opacity=".16"/>`,
   }[shape];
   el.append(svg);

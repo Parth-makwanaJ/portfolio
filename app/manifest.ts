@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#ffffff",
-    // my glasses, white on the brand blue (scripts/glasses-icon.mjs); the maskable one keeps the
+    // my glasses, white on the brand blue (scripts/glasses-icon.py); the maskable one keeps the
     // glasses inside the safe circle
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

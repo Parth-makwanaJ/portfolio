@@ -882,7 +882,8 @@ export type BurstShape =
   | "dot"
   | "note"
   | "wave"
-  | "key";
+  | "key"
+  | "lens";
 export type AppBurst = { shape: BurstShape; colour: string; colour2?: string; lines: string[] };
 export const appBursts: Record<string, AppBurst> = {
   claude: { shape: "asterisk", colour: "#d97757", lines: ["thinking…", "prompt ok", "shipped"] },
@@ -909,6 +910,7 @@ export const playItems: PlayItem[] = [
   { name: "Cap", slug: "cap", image: "/items/cap.webp", line: null },
   { name: "Headphones", slug: "headphones", image: "/items/headphones.webp", line: null },
   { name: "MacBook", slug: "macbook", image: "/items/macbook.webp", line: null },
+  { name: "My glasses", slug: "glasses", image: "/items/glasses.webp", line: null },
 ];
 
 /** What bursts out of an item when it is clicked: shapes as in appBursts, and these lines. */
@@ -916,6 +918,7 @@ export const itemBursts: Record<string, AppBurst> = {
   cap: { shape: "spark", colour: "#1f3dff", colour2: "#0b0b0b", lines: ["cap on", "focus mode", "no meetings"] },
   headphones: { shape: "wave", colour: "#1f3dff", lines: ["noise cancelled", "deep work", "lo-fi on"] },
   macbook: { shape: "key", colour: "#3b3b3a", colour2: "#1f3dff", lines: ["build passing", "⌘S", "git push"] },
+  glasses: { shape: "lens", colour: "#1f3dff", colour2: "#0b0b0b", lines: ["clear vision", "debugging…", "found it"] },
 };
 
 /* ---------- helpers ---------- */

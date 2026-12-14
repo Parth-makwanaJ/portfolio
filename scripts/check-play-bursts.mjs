@@ -84,12 +84,24 @@ for (const [w, h, touch] of [
   await page.evaluate(() => document.querySelectorAll("#play .burst-piece").forEach((p) => (p.dataset.old = "")));
   if (touch) await page.touchscreen.tap(t0.x, t0.y);
   else await page.mouse.click(t0.x, t0.y);
-  await page.waitForTimeout(120);
-  const fresh = await page.evaluate(() => {
-    const field = document.querySelector("#play .play-field").getBoundingClientRect();
-    const news = [...document.querySelectorAll("#play .burst-piece:not([data-old])")];
-    return { n: news.length, visible: news.filter((p) => { const r = p.getBoundingClientRect(); return r.bottom > field.top && r.top < field.bottom && r.width > 4; }).length };
-  });
+  // a piece counts once it has been on the board at any frame in the next 1.5 s: a tile in the top
+  // row throws some pieces above the board first, and they fall back in
+  const fresh = await page.evaluate(() => new Promise((done) => {
+    const seen = new Set();
+    const all = new Set();
+    const t0 = performance.now();
+    const look = () => {
+      const field = document.querySelector("#play .play-field").getBoundingClientRect();
+      for (const p of document.querySelectorAll("#play .burst-piece:not([data-old])")) {
+        all.add(p);
+        const r = p.getBoundingClientRect();
+        if (r.bottom > field.top && r.top < field.bottom && r.width > 4) seen.add(p);
+      }
+      if (performance.now() - t0 < 1500) requestAnimationFrame(look);
+      else done({ n: all.size, visible: seen.size });
+    };
+    requestAnimationFrame(look);
+  }));
   if (fresh.n === 0) fail(label, "a click after the pile filled up threw out nothing");
   else if (fresh.visible < fresh.n / 2) fail(label, `a new burst's pieces are not on the board (${fresh.visible} of ${fresh.n} visible)`);
   const after = await layout();
