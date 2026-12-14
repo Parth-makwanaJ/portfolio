@@ -859,6 +859,7 @@ export const apps: App[] = [
   { name: "Redis", slug: "redis", logo: "redis", line: null },
   { name: "MySQL", slug: "mysql", logo: "mysql", line: null },
   { name: "PM2", slug: "pm2", logo: "pm2", line: null },
+  { name: "Spotify", slug: "spotify", logo: "spotify", line: null },
 ];
 
 /**
@@ -866,7 +867,22 @@ export const apps: App[] = [
  * the app's colour and a handful of one-line stickers. Edit the lines freely; the shape names
  * are drawn in components/home/play-burst.ts.
  */
-export type BurstShape = "asterisk" | "square" | "cloud" | "sparkline" | "bag" | "spark" | "hexagon" | "dots" | "lines" | "cube" | "row" | "dot";
+export type BurstShape =
+  | "asterisk"
+  | "square"
+  | "cloud"
+  | "sparkline"
+  | "bag"
+  | "spark"
+  | "hexagon"
+  | "dots"
+  | "lines"
+  | "cube"
+  | "row"
+  | "dot"
+  | "note"
+  | "wave"
+  | "key";
 export type AppBurst = { shape: BurstShape; colour: string; colour2?: string; lines: string[] };
 export const appBursts: Record<string, AppBurst> = {
   claude: { shape: "asterisk", colour: "#d97757", lines: ["thinking…", "prompt ok", "shipped"] },
@@ -881,15 +897,26 @@ export const appBursts: Record<string, AppBurst> = {
   redis: { shape: "cube", colour: "#ff4438", lines: ["cache hit", "0.2 ms"] },
   mysql: { shape: "row", colour: "#00758f", lines: ["SELECT *", "1 row", "indexed"] },
   pm2: { shape: "dot", colour: "#2b037a", colour2: "#1f3dff", lines: ["online", "reload ✓", "0 restarts"] },
+  spotify: { shape: "note", colour: "#1ed760", lines: ["now playing", "liked ♥", "on repeat"] },
 };
 
 export type PlayItem = { name: string; slug: string; image: string | null; line: string | null };
 /**
- * The things on the play board. TODO: drop photos of your things into reference/items/ and run
- * `python scripts/items.py reference/items public/items`, then list them here (image =
- * "/items/<file>.webp"). Until then six placeholders show, marked TODO. No invented items.
+ * The things on the play board (the Items tab). Cut-outs made by scripts/items.py from the photos
+ * in reference/items/: public/items/<slug>.webp and <slug>@2x.webp. Their bursts are below.
  */
-export const playItems: PlayItem[] = [];
+export const playItems: PlayItem[] = [
+  { name: "Cap", slug: "cap", image: "/items/cap.webp", line: null },
+  { name: "Headphones", slug: "headphones", image: "/items/headphones.webp", line: null },
+  { name: "MacBook", slug: "macbook", image: "/items/macbook.webp", line: null },
+];
+
+/** What bursts out of an item when it is clicked: shapes as in appBursts, and these lines. */
+export const itemBursts: Record<string, AppBurst> = {
+  cap: { shape: "spark", colour: "#1f3dff", colour2: "#0b0b0b", lines: ["cap on", "focus mode", "no meetings"] },
+  headphones: { shape: "wave", colour: "#1f3dff", lines: ["noise cancelled", "deep work", "lo-fi on"] },
+  macbook: { shape: "key", colour: "#3b3b3a", colour2: "#1f3dff", lines: ["build passing", "⌘S", "git push"] },
+};
 
 /* ---------- helpers ---------- */
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EmailCopy } from "@/components/site/EmailCopy";
+import { HeaderScroll } from "@/components/site/HeaderScroll";
 import { MainNav } from "@/components/site/MainNav";
 import { MobileMenu } from "@/components/site/MobileMenu";
 import { contact, profile } from "@/content/site";
@@ -14,7 +15,8 @@ export const navLinks = [
 /**
  * Floating header: three stickers over the page. The mark (my glasses) on the left, the navigation in the
  * middle, the email with a copy button on the right. Nothing behind them: the page scrolls
- * under. On phones the navigation collapses into a menu button.
+ * under. On phones the navigation collapses into a menu button. It slides away while the page
+ * scrolls down and comes back on any scroll up (HeaderScroll).
  */
 export function Header() {
   return (
@@ -42,6 +44,7 @@ export function Header() {
           </div>
         </div>
       </header>
+      <HeaderScroll />
     </>
   );
 }

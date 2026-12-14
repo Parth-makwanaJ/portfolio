@@ -13,6 +13,7 @@
  * The stroke is an SVG path the size of the viewport, drawn with stroke-dashoffset (pathLength 1).
  */
 
+import { GLASSES_MARK } from "@/components/transition/glasses-mark";
 import { SHAPES, STROKE, shapePath } from "@/lib/transition/paths";
 import { renderedRoute, routeOf, transition, whenRendered } from "@/lib/transition/state";
 
@@ -39,7 +40,7 @@ function overlay() {
   el.setAttribute("aria-hidden", "true");
   el.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg"><path pathLength="1" /></svg>' +
-    '<img class="pt-loader" src="/images/glasses/glasses-front.webp" srcset="/images/glasses/glasses-front@2x.webp 2x" alt="" width="480" height="171" decoding="async" />';
+    `<span class="pt-loader"><svg viewBox="${GLASSES_MARK.viewBox}"><path d="${GLASSES_MARK.d}" stroke-width="${GLASSES_MARK.strokeWidth}" /></svg></span>`;
   document.body.append(el);
   svg = el.querySelector("svg");
   path = el.querySelector("path");
