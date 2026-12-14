@@ -7,7 +7,7 @@ import { cx } from "@/lib/cx";
 /**
  * Project card: a rounded card with the framed screenshot, the category as a sticker, the name
  * and one line. Hover / focus: the card lifts, the screenshot scales a touch, the arrow turns blue.
- * The whole card is one link with a descriptive name; the custom cursor reads "View" over it.
+ * The whole card is one link with a descriptive name.
  */
 export function ProjectCard({
   project,
@@ -28,7 +28,6 @@ export function ProjectCard({
   return (
     <Link
       href={`/work/${project.slug}`}
-      data-cursor="view"
       className={cx(
         "group card block p-3 transition-transform duration-(--dur-base) ease-brand hover:-translate-y-1 motion-reduce:transform-none sm:p-4",
         className,

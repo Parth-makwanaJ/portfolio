@@ -43,3 +43,15 @@ function gate(events: readonly string[], idle: boolean) {
 
 export const whenStartAllowed = gate(IDLE_OR_INPUT, true);
 export const whenInteracted = gate(INPUT, false);
+
+/**
+ * Runs `cb` once the first-load cover (components/transition/FirstCover.tsx) has drawn itself away,
+ * or now if there is none (a repeat load, reduced motion, or it is done): the hero's dot fly-in
+ * starts after it, never underneath it.
+ */
+export function afterFirstCover(cb: () => void) {
+  const el = document.querySelector<HTMLElement>(".pt-first");
+  const anims = el && getComputedStyle(el).display !== "none" ? el.getAnimations({ subtree: true }) : [];
+  if (!anims.length) return cb();
+  void Promise.all(anims.map((a) => a.finished)).then(cb, cb);
+}

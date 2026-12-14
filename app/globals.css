@@ -861,79 +861,46 @@ body {
 }
 
 /* ==========================================================================
-   Custom cursor (desktop, pointer: fine, no reduced motion; added by the runtime)
+   Cursors: our own, drawn in the sticker style (public/cursors/, scripts/cursors.mjs), on
+   desktops only (a fine pointer that hovers). Everything asks for its cursor through these
+   variables, so touch screens and every other device get the plain system ones.
    ========================================================================== */
 
+:root {
+  --cur-default: default;
+  --cur-pointer: pointer;
+  --cur-text: text;
+  --cur-grab: grab;
+  --cur-grabbing: grabbing;
+}
 @media (hover: hover) and (pointer: fine) {
-  html.has-cursor,
-  html.has-cursor a,
-  html.has-cursor button,
-  html.has-cursor [role="button"] {
-    cursor: none;
-  }
-  html.has-cursor input,
-  html.has-cursor textarea,
-  html.has-cursor select {
-    cursor: auto;
+  :root {
+    --cur-default: url(/cursors/default.svg) 5 3, url(/cursors/default.png) 5 3, default;
+    --cur-pointer: url(/cursors/pointer.svg) 13 3, url(/cursors/pointer.png) 13 3, pointer;
+    --cur-text: url(/cursors/text.svg) 16 16, url(/cursors/text.png) 16 16, text;
+    --cur-grab: url(/cursors/grab.svg) 16 15, url(/cursors/grab.png) 16 15, grab;
+    --cur-grabbing: url(/cursors/grabbing.svg) 16 16, url(/cursors/grabbing.png) 16 16, grabbing;
   }
 }
-.cursor {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 300;
-  pointer-events: none;
+body {
+  cursor: var(--cur-default);
 }
-/* Touch screens never get the cursor, whatever the runtime decided. */
-@media (hover: none), (pointer: coarse) {
-  .cursor {
-    display: none;
-  }
+a[href],
+button,
+[role="button"],
+label,
+summary,
+select,
+input:is([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="reset"], [type="file"], [type="range"]) {
+  cursor: var(--cur-pointer);
 }
-.cursor-dot {
-  width: 7px;
-  height: 7px;
-  margin: -3.5px 0 0 -3.5px;
-  border-radius: 999px;
-  background: var(--fg);
-  transition: opacity var(--dur-fast) var(--ease-out-brand);
+input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="reset"], [type="file"], [type="range"], [type="color"]),
+textarea,
+[contenteditable]:not([contenteditable="false"]) {
+  cursor: var(--cur-text);
 }
-.cursor-ring {
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  margin: -42px 0 0 -42px;
-}
-.cursor-ring > span {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: transparent;
-  transform: scale(0.32);
-  transition:
-    transform var(--dur-base) var(--ease-out-brand),
-    background-color var(--dur-base) var(--ease-out-brand),
-    color var(--dur-fast) var(--ease-out-brand),
-    box-shadow var(--dur-base) var(--ease-out-brand);
-}
-.cursor-ring[data-state="link"] > span {
-  transform: scale(0.5);
-}
-.cursor-ring[data-state="view"] > span {
-  transform: scale(1);
-  background: var(--blue);
-  box-shadow: none;
-  color: var(--on-blue);
-}
-.cursor-dot[data-state="view"],
-.cursor[data-state="hidden"] {
-  opacity: 0;
+:is(button, input, select, textarea):disabled {
+  cursor: var(--cur-default);
 }
 
 /* ==========================================================================
@@ -967,6 +934,103 @@ body {
       opacity: 0;
     }
   }
+}
+
+/* ==========================================================================
+   Page transition: the blue brush stroke (components/transition/). A path the size of the screen,
+   pathLength 1 and dashed "1 1": dashoffset 1 draws nothing, 0 the whole stroke, -1 nothing again
+   (the stroke drawn away from its start).
+   ========================================================================== */
+
+.pt,
+.pt-first {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: none;
+  overflow: hidden; /* the stroke runs past the screen edges to turn round */
+}
+:is(.pt, .pt-first) svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+:is(.pt, .pt-first) path {
+  fill: none;
+  stroke: var(--blue);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1.002;
+}
+/* a navigation: shown while it runs, and in the way of clicks (run.ts) */
+.pt[data-on] {
+  display: block;
+}
+/* a slow route: the glasses bob in the middle of the cover until it is ready */
+.pt-loader {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(5rem, 14vmin, 8rem);
+  height: auto;
+  margin: 0;
+  translate: -50% -50%;
+  opacity: 0;
+  transition: opacity 150ms var(--ease-out-brand);
+}
+.pt[data-wait] .pt-loader {
+  opacity: 1;
+  animation: pt-bob 900ms ease-in-out infinite alternate;
+}
+@keyframes pt-bob {
+  from {
+    transform: translateY(-6px) rotate(-3deg);
+  }
+  to {
+    transform: translateY(6px) rotate(3deg);
+  }
+}
+/* The first load in a tab session (FirstCover.tsx): painted covered, the stroke draws itself away
+   at once (120 ms in, 520 ms long: gone 640 ms after its style is first worked out, which is at or
+   a little before the first paint), no script involved. It never takes clicks, and the whole cover
+   is hidden at the end. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js:not(.pt-seen) .pt-first {
+    display: block;
+    pointer-events: none;
+    animation: pt-gone 0s linear 640ms forwards;
+  }
+  .pt-first path {
+    stroke-dashoffset: 0;
+    animation: pt-away 520ms cubic-bezier(0.55, 0, 0.25, 1) 120ms forwards;
+  }
+}
+.pt-first-tall {
+  display: none;
+}
+@media (max-aspect-ratio: 999/1000) {
+  .pt-first-wide {
+    display: none;
+  }
+  .pt-first-tall {
+    display: block;
+  }
+}
+@keyframes pt-away {
+  to {
+    stroke-dashoffset: -1.002;
+  }
+}
+@keyframes pt-gone {
+  to {
+    visibility: hidden;
+  }
+}
+/* the new page's heading takes focus after a navigation (run.ts): no ring for that */
+h1[tabindex="-1"]:focus {
+  outline: none;
 }
 
 /* ==========================================================================
@@ -1785,7 +1849,7 @@ body {
   gap: 0.5rem;
   font-size: var(--text-small);
   font-weight: 500;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .play-switch-icon {
   width: 0.9rem;
@@ -1856,12 +1920,13 @@ body {
   display: block;
   width: var(--tile, 6rem);
   height: var(--tile, 6rem);
-  cursor: grab;
+  cursor: var(--cur-grab);
   border-radius: 1.25rem;
   touch-action: manipulation;
 }
-.play-obj:active {
-  cursor: grabbing;
+.play-obj:active,
+.play-item[data-dragging] .play-obj {
+  cursor: var(--cur-grabbing);
 }
 .play-obj:focus-visible {
   outline: 2px solid var(--blue);
@@ -2197,7 +2262,7 @@ body {
    ========================================================================== */
 .footer-letter {
   transition: fill 200ms var(--ease-out-brand);
-  cursor: default;
+  cursor: var(--cur-default);
 }
 /* the glasses on the name: moved by Web Animations in FooterName.tsx */
 .footer-glasses {
@@ -2207,7 +2272,7 @@ body {
 }
 .footer-glasses image {
   pointer-events: all;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
 }
 .footer-spark {
   pointer-events: none;
