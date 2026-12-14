@@ -688,6 +688,22 @@ body {
   }
 }
 
+/* The header slides away while the page scrolls down and back on any scroll up
+   (components/site/HeaderScroll.tsx sets html[data-header-away]); never while the mobile menu is
+   open or something in it has keyboard focus. Reduced motion: it shows and hides without sliding. */
+.site-header {
+  transition: translate 200ms var(--ease-out-brand);
+}
+html[data-header-away] .site-header:not(:has([aria-expanded="true"], :focus-visible)) {
+  translate: 0 -120%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  [data-stacks] .stacks-steps {
+    transition: none;
+  }
+}
+
 /* Phones: once the page has scrolled, a soft white veil behind the header row, so the page's text
    never shows between or behind the floating pills. It fades in over the first 32 px of scroll;
    without scroll-driven animations it is always there (white on the white page at the top). */
@@ -937,65 +953,12 @@ textarea,
 }
 
 /* ==========================================================================
-   Page transition: the blue brush stroke (components/transition/). A path the size of the screen,
-   pathLength 1 and dashed "1 1": dashoffset 1 draws nothing, 0 the whole stroke, -1 nothing again
-   (the stroke drawn away from its start).
+   Page transition and load cover: the blue brush stroke, the load cover and the glasses sticker
+   are styled by lib/transition/cover-css.ts, inlined in the head (app/layout.tsx) so the first
+   paint is already covered. What follows is the pop-in that comes after the cover.
    ========================================================================== */
-
-.pt,
-.pt-first {
-  position: fixed;
-  inset: 0;
-  z-index: 400;
-  display: none;
-  overflow: hidden; /* the stroke runs past the screen edges to turn round */
-}
-:is(.pt, .pt-first) svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-:is(.pt, .pt-first) path {
-  fill: none;
-  stroke: var(--blue);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 1.002;
-}
-/* a navigation: shown while it runs, and in the way of clicks (run.ts) */
-.pt[data-on] {
-  display: block;
-}
-/* a slow route: the glasses bob in the middle of the cover until it is ready */
-.pt-loader {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: clamp(5rem, 14vmin, 8rem);
-  height: auto;
-  margin: 0;
-  translate: -50% -50%;
-  opacity: 0;
-  transition: opacity 150ms var(--ease-out-brand);
-}
-.pt[data-wait] .pt-loader {
-  opacity: 1;
-  animation: pt-bob 900ms ease-in-out infinite alternate;
-}
-@keyframes pt-bob {
-  from {
-    transform: translateY(-6px) rotate(-3deg);
-  }
-  to {
-    transform: translateY(6px) rotate(3deg);
-  }
-}
-/* Every full page load (FirstCover.tsx): painted covered, the stroke draws itself away at once
-   (120 ms in, 520 ms long: gone 640 ms after its style is first worked out, which is at or a little
-   before the first paint), no script involved. It never takes clicks, and the whole cover is hidden
-   at the end. Then the page pops in, as after a navigation (run.ts popIn) but in CSS: the headline,
+/* Every full page load (FirstCover.tsx, its stroke styled in lib/transition/cover-css.ts) is
+   painted covered and the stroke draws itself away within 640 ms. Then the page pops in, as after a navigation (run.ts popIn) but in CSS: the headline,
    then the stickers, then the pictures, from 600 to 980 ms. The hero's own entrances (sticker,
    note, arrow) wait for the cover too (--load-wait); its bust starts after it (afterFirstCover).
    html.pt-popped (set once the pop-in is over: afterFirstCover in start-gate.ts, the layout's
@@ -1018,31 +981,6 @@ textarea,
   html.js:not(.pt-popped) main h1 {
     animation: pt-pop-head 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 600ms backwards;
   }
-  html.js .pt-first {
-    display: block;
-    pointer-events: none;
-    animation: pt-gone 0s linear 640ms forwards;
-  }
-  .pt-first path {
-    stroke-dashoffset: 0;
-    animation: pt-away 520ms cubic-bezier(0.55, 0, 0.25, 1) 120ms forwards;
-  }
-}
-.pt-first-tall {
-  display: none;
-}
-@media (max-aspect-ratio: 999/1000) {
-  .pt-first-wide {
-    display: none;
-  }
-  .pt-first-tall {
-    display: block;
-  }
-}
-@keyframes pt-away {
-  to {
-    stroke-dashoffset: -1.002;
-  }
 }
 @keyframes pt-pop {
   from {
@@ -1058,11 +996,6 @@ textarea,
   from {
     opacity: 0;
     translate: 0 18px;
-  }
-}
-@keyframes pt-gone {
-  to {
-    visibility: hidden;
   }
 }
 /* the new page's heading takes focus after a navigation (run.ts): no ring for that */
@@ -1498,9 +1431,16 @@ h1[tabindex="-1"]:focus {
    runtime sets data-mstep from the card in view (lib/motion/runtime.ts, stacks()); it starts at
    Listen. Without JavaScript the row shows every icon and no step is picked. */
 @media (max-width: 47.99rem) {
+  [data-stacks] {
+    --stick-top: 5.25rem; /* under the header */
+  }
+  html[data-header-away] [data-stacks] {
+    --stick-top: 0.75rem; /* the header has slid away */
+  }
   [data-stacks] .stacks-steps {
     position: sticky;
-    top: var(--stick-top, 5.25rem);
+    top: var(--stick-top);
+    transition: top 200ms var(--ease-out-brand);
     z-index: 6;
     flex-wrap: nowrap;
     justify-content: center;
@@ -1522,7 +1462,7 @@ h1[tabindex="-1"]:focus {
     left: 50%;
     width: 100vw;
     margin-left: -50vw;
-    top: calc(-1 * var(--stick-top, 5.25rem) - 0.25rem);
+    top: calc(-1 * var(--stick-top) - 0.25rem);
     bottom: -0.5rem;
     background: linear-gradient(to bottom, rgb(255 255 255 / 0.95) 0 calc(100% - 0.9rem), rgb(255 255 255 / 0));
   }

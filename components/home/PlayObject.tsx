@@ -19,7 +19,7 @@ export function PlayObject({ thing }: { thing: PlayThing }) {
   }
   if (thing.kind === "item" && thing.image) {
     // eslint-disable-next-line @next/next/no-img-element -- local cut-outs with their own shadow
-    return <img src={thing.image} alt="" width={96} height={96} loading="lazy" className="play-photo" />;
+    return <img src={thing.image} srcSet={`${thing.image} 1x, ${thing.image.replace(/\.webp$/, "@2x.webp")} 2x`} alt="" width={96} height={96} loading="lazy" className="play-photo" />;
   }
   if (thing.image) {
     return (

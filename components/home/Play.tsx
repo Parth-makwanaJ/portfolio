@@ -1,6 +1,6 @@
 import { PlayLazy } from "@/components/home/PlayLazy";
 import { PlayObject, type PlayThing } from "@/components/home/PlayObject";
-import { apps, playItems, appBursts } from "@/content/site";
+import { apps, playItems, appBursts, itemBursts } from "@/content/site";
 
 /**
  * Outside the terminal: a board of the apps I use and the things I like. The server renders the
@@ -9,9 +9,9 @@ import { apps, playItems, appBursts } from "@/content/site";
  */
 export function Play() {
   const appThings: PlayThing[] = apps.map((a) => ({ kind: "app", name: a.name, slug: a.slug, image: a.logo ? `/logos/${a.logo}.svg` : null, line: a.line, burst: appBursts[a.slug] }));
-  // the Items tab exists only once there are items (content/site.ts, playItems); until then the
+  // the Items tab exists only while there are items (content/site.ts, playItems); without any the
   // board shows the apps alone, without a tab switch
-  const itemThings: PlayThing[] = playItems.map((i) => ({ kind: "item", name: i.name, slug: i.slug, image: i.image, line: i.line }));
+  const itemThings: PlayThing[] = playItems.map((i) => ({ kind: "item", name: i.name, slug: i.slug, image: i.image, line: i.line, burst: itemBursts[i.slug] }));
 
   return (
     <section id="play" aria-labelledby="play-title" className="pb-(--section-space)">

@@ -7,6 +7,7 @@ import { MotionRoot } from "@/components/motion/MotionRoot";
 import { FirstCover } from "@/components/transition/FirstCover";
 import { PageTransition } from "@/components/transition/PageTransition";
 import { imageCdn, site } from "@/content/site";
+import { COVER_CSS } from "@/lib/transition/cover-css";
 
 // Before paint: marks JS as available, so effects only ever hide content when JS is running (the
 // load cover and its pop-in need html.js, so without JS the page simply shows); marks the load's
@@ -18,6 +19,13 @@ const jsScript = [
   "var d=document.documentElement;d.classList.add('js');",
   "var p=function(){d.classList.add('pt-popped')};",
   "addEventListener('animationend',function(e){e.animationName=='pt-gone'&&setTimeout(p,400)});setTimeout(p,6000);",
+  // a reload or a full navigation away: cover the page being left (cover-css.ts, html.pt-leaving),
+  // except for links that do not leave it (downloads, mail, phone, a new tab); uncovered again if
+  // the page stays after all, or comes back from the back-forward cache
+  "var m=matchMedia('(prefers-reduced-motion: reduce)'),k=0,u=function(){d.classList.remove('pt-leaving')};",
+  "addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&(a.hasAttribute('download')||a.target=='_blank'||/^(mailto|tel|sms):/.test(a.getAttribute('href'))))k=Date.now()},true);",
+  "addEventListener('beforeunload',function(){if(m.matches||Date.now()-k<1500)return;d.classList.add('pt-leaving');setTimeout(u,5000)});",
+  "addEventListener('pageshow',function(e){e.persisted&&u()});",
   "addEventListener('popstate',function(e){var h=window.__ptPop;if(h&&!e.__ptPass&&h(e.state))e.stopImmediatePropagation()},true)",
 ].join("");
 
@@ -49,6 +57,7 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href={imageCdn.resizer} />
         <link rel="dns-prefetch" href={imageCdn.resizer} />
+        <style dangerouslySetInnerHTML={{ __html: COVER_CSS }} />
         <script dangerouslySetInnerHTML={{ __html: jsScript }} />
       </head>
       <body>

@@ -83,7 +83,16 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
   const [pileTop, setPileTop] = useState(0); // the pile's highest point, in the field
   const [vh, setVh] = useState(0);
   const burst = useRef<BurstLayer | null>(null);
-  useEffect(() => () => burst.current?.destroy(), []);
+  const timers = useRef(new Set<number>());
+  useEffect(() => {
+    const t = timers.current;
+    return () => {
+      burst.current?.destroy();
+      burst.current = null;
+      t.forEach((id) => window.clearTimeout(id));
+      t.clear();
+    };
+  }, []);
   const things = tab === "apps" ? apps : items;
 
   useEffect(() => {
@@ -116,7 +125,9 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
   );
   const pos = (i: number, slug: string) => (!auto && drag[slug]) || base[i];
 
-  // ---- drag (fine pointers only): a press that barely moves is a click
+  // ---- drag (fine pointers only): a press that moves less than DRAG_FROM px is a click, and a
+  // click never touches the layout
+  const DRAG_FROM = 6;
   const dragging = useRef<{ slug: string; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
   const onDown = (e: React.PointerEvent, slug: string, i: number) => {
     if (!free || e.pointerType === "touch") return;
@@ -130,7 +141,7 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
     if (!d) return;
     const dx = e.clientX - d.sx;
     const dy = e.clientY - d.sy;
-    if (!d.moved && Math.hypot(dx, dy) < 4) return;
+    if (!d.moved && Math.hypot(dx, dy) < DRAG_FROM) return;
     if (!d.moved) {
       d.moved = true;
       setAuto(false); // a drag makes a mess
@@ -152,7 +163,11 @@ export function PlayBoard({ apps, items }: { apps: PlayThing[]; items: PlayThing
     setHint(false);
     setOpen((o) => (o === slug ? null : slug));
     setBounce(slug);
-    window.setTimeout(() => setBounce((b) => (b === slug ? null : b)), 700);
+    const id = window.setTimeout(() => {
+      timers.current.delete(id);
+      setBounce((b) => (b === slug ? null : b));
+    }, 700);
+    timers.current.add(id);
     // the burst (not with reduced motion: the sticker alone is the surprise)
     const thing = things[i];
     const field = ref.current;

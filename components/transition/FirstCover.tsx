@@ -1,3 +1,4 @@
+import { GLASSES_MARK } from "@/components/transition/glasses-mark";
 import { FIRST_COVERS } from "@/lib/transition/first-cover";
 
 /**
@@ -7,7 +8,11 @@ import { FIRST_COVERS } from "@/lib/transition/first-cover";
  * script to wait for; only shown with JS on (html.js) and never with reduced motion. Client
  * navigations use the page transition instead (run.ts). One stroke for wide screens, one for
  * tall ones, each sliced to the viewport (scaled to cover it, never squashed). It is position:
- * fixed and never takes pointer events, so it moves nothing and blocks nothing.
+ * fixed and never takes pointer events, so it moves nothing and blocks nothing. Its CSS is inlined
+ * in the head (lib/transition/cover-css.ts), so the first paint is already blue. The glasses (a bold
+ * drawing of my pair, so they are there in the first paint) sit on a white sticker in the middle
+ * while the page loads, and again over the page being left when
+ * a reload or a full navigation starts (html.pt-leaving).
  */
 export function FirstCover() {
   return (
@@ -20,6 +25,11 @@ export function FirstCover() {
           </svg>
         );
       })}
+      <span className="pt-loader">
+        <svg viewBox={GLASSES_MARK.viewBox}>
+          <path d={GLASSES_MARK.d} strokeWidth={GLASSES_MARK.strokeWidth} />
+        </svg>
+      </span>
     </div>
   );
 }

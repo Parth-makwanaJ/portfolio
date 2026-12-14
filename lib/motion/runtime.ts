@@ -171,15 +171,13 @@ function stacks() {
       });
     };
     setStep(0);
-    // the header has slid away by here (heroLift); with reduced motion it stays, so the row sits under it
-    if (!reduced()) root.style.setProperty("--stick-top", "0.75rem");
+    // the row sits under the header while it shows, and at the top while it is away (globals.css)
     const sts = caps.slice(1).map((c, k) =>
       ScrollTrigger.create({ trigger: c, start: "top 58%", onEnter: () => setStep(k + 1), onLeaveBack: () => setStep(k) }),
     );
     return () => {
       sts.forEach((st) => st.kill());
       delete root.dataset.mstep;
-      root.style.removeProperty("--stick-top");
       steps.forEach((s) => {
         delete s.dataset.mon;
         delete s.dataset.mdone;
@@ -230,7 +228,8 @@ function stacks() {
  * 1. The lift-off: from the moment the bust is fully in view, over 1.1 viewports of scroll (0.8 on
  *    phones). The real 3D glasses rise straight up off the eyes (portrait-bridge; the scene puts
  *    its canvas over the page meanwhile), the shadow on the face shrinks and fades, the headline,
- *    buttons and stickers go before the glasses reach them, the header slides away, the bust fades,
+ *    buttons and stickers go before the glasses reach them (the header has gone by scrolling down:
+ *    components/site/HeaderScroll.tsx), the bust fades,
  *    and the glasses leave through the top of the viewport. Without the live scene (no WebGL yet)
  *    the picture of the glasses makes the same move. The hero is pinned only for the first part of
  *    it: the pin ends early enough that the next section's first line arrives while the bust is
@@ -247,7 +246,6 @@ function heroLift() {
   const shadow = wrap?.querySelector<HTMLElement>("[data-hero-shadow]");
   const slot = document.querySelector<HTMLElement>("[data-glasses-land]");
   const stacks = document.querySelector<HTMLElement>("[data-stacks]");
-  const header = document.querySelector<HTMLElement>("body > header, header");
   if (!hero || !wrap || !view || !glasses || !shadow || !slot || !stacks || reduced()) return;
   const stickers = wrap.querySelectorAll<HTMLElement>(".portrait-sticker, .hero-note, .hero-words-phone");
   const copy = Array.from(hero.querySelectorAll<HTMLElement>(":scope > h1, :scope > p, :scope > div:not([data-portrait-wrap])"));
@@ -294,7 +292,6 @@ function heroLift() {
       setLift({ rise: 0, fade: 0 });
       hidePicture();
       gsap.set([view, shadow, ...stickers, ...copy], { clearProps: "opacity,transform,filter" });
-      if (header) gsap.set(header, { clearProps: "transform" });
       return;
     }
     const rise = smooth(q / 0.85);
@@ -304,7 +301,6 @@ function heroLift() {
     gsap.set(copy, { opacity: 1 - gone, y: -24 * gone });
     gsap.set(stickers, { opacity: 1 - smooth((q - 0.02) / 0.15) });
     gsap.set(shadow, { opacity: sh, scale: 0.55 + 0.45 * sh });
-    if (header) gsap.set(header, { yPercent: -120 * smooth((q - 0.38) / 0.2) });
     if (isLive()) {
       // the real glasses make the move; the picture stays out of it
       setLift({ rise, fade });

@@ -43,9 +43,9 @@ export function Stacks() {
               <span className="stacks-pill">
                 <span className="stacks-icon" aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element -- tiny local renders */}
-                  <img src={`/process/${iconFile(s.key)}.webp`} alt="" width={48} height={48} loading="lazy" className="stacks-icon-off" />
+                  <img src={`/process/${iconFile(s.key)}.webp`} srcSet={iconSrcSet(s.key, "")} alt="" width={48} height={48} loading="lazy" className="stacks-icon-off" />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/process/${iconFile(s.key)}-active.webp`} alt="" width={48} height={48} loading="lazy" className="stacks-icon-on" />
+                  <img src={`/process/${iconFile(s.key)}-active.webp`} srcSet={iconSrcSet(s.key, "-active")} alt="" width={48} height={48} loading="lazy" className="stacks-icon-on" />
                 </span>
                 <span className="stacks-name">{s.name}</span>
               </span>
@@ -181,6 +181,14 @@ export function Stacks() {
 
 function iconFile(key: string) {
   return { listen: "ear", think: "brain", build: "code", ship: "check", measure: "chart" }[key] ?? key;
+}
+
+// the icons made at 1x and 2x (the brain: scripts/think-icon.py); the others are single 192px renders
+const AT_2X = new Set(["think"]);
+function iconSrcSet(key: string, state: "" | "-active") {
+  if (!AT_2X.has(key)) return undefined;
+  const f = `/process/${iconFile(key)}${state}`;
+  return `${f}.webp 1x, ${f}@2x.webp 2x`;
 }
 
 function Metric({ label, from, to, tone, path }: { label: string; from: string; to: string; tone: "down" | "flat"; path: string }) {
