@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Loads the motion runtime (Lenis, GSAP, ScrollTrigger, SplitText, the cursor) as its own chunk
+ * Loads the motion runtime (Lenis, GSAP, ScrollTrigger, SplitText) as its own chunk
  * when the start gate opens (idle after load, or the first scroll or pointer move), so none of it is
  * in the JavaScript needed for first paint. Every page's content is complete and visible without it.
  * After each navigation it sets up that page's scroll effects again.
@@ -36,7 +36,7 @@ export function MotionRoot() {
       });
     if (runtime) go();
     // Phones: the first screen needs nothing from GSAP (the hero is never animated and there is no
-    // smooth scrolling or cursor), so it all starts on the first touch or scroll.
+    // smooth scrolling), so it all starts on the first touch or scroll.
     else (isPhone() ? whenInteracted : whenStartAllowed)(go);
     return () => {
       cancelled = true;

@@ -634,6 +634,13 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
   io.observe(container);
   const onVisibility = () => (document.hidden ? stop() : run());
   document.addEventListener("visibilitychange", onVisibility);
+  // a page transition is covering the page, which is about to be replaced: stop drawing, so the
+  // brush stroke gets every frame (components/transition/run.ts)
+  const onCover = () => {
+    visible = false;
+    stop();
+  };
+  window.addEventListener("pt:cover", onCover);
   run();
 
   onLift((st) => {
@@ -680,6 +687,7 @@ export async function mountPortrait(container: HTMLElement, opts: Options): Prom
     timer.dispose();
     window.removeEventListener("resize", onWindowResize);
     document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("pt:cover", onCover);
     if (fine) {
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);

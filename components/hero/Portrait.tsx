@@ -11,7 +11,7 @@
  */
 
 import { useEffect, useRef } from "react";
-import { isPhone, whenInteracted, whenStartAllowed } from "@/lib/motion/start-gate";
+import { afterFirstCover, isPhone, whenInteracted, whenStartAllowed } from "@/lib/motion/start-gate";
 
 export function Portrait() {
   const ref = useRef<HTMLDivElement>(null);
@@ -31,6 +31,9 @@ export function Portrait() {
     const turn = Number(new URLSearchParams(window.location.search).get("turn") ?? 0) || 0;
     (phone && !debug ? whenInteracted : whenStartAllowed)(() => {
       void import("@/components/hero/portrait-scene").then(async ({ mountPortrait }) => {
+        if (cancelled) return;
+        // the fly-in waits for the first-load cover to be gone (loading the scene does not)
+        await new Promise<void>((r) => afterFirstCover(r));
         if (cancelled) return;
         dispose = await mountPortrait(el, { phone, skipIntro: phone || !!debug, debug, turn, onLive: () => el.setAttribute("data-live", "") });
         if (cancelled) dispose?.();

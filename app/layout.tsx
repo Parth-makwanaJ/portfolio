@@ -4,10 +4,19 @@ import "./globals.css";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { MotionRoot } from "@/components/motion/MotionRoot";
+import { FirstCover } from "@/components/transition/FirstCover";
+import { PageTransition } from "@/components/transition/PageTransition";
 import { imageCdn, site } from "@/content/site";
 
-// Marks JS as available before paint, so effects only ever hide content when JS is running.
-const jsScript = "document.documentElement.classList.add('js')";
+// Before paint: marks JS as available, so effects only ever hide content when JS is running; marks
+// a repeat load in this tab session (html.pt-seen), which skips the first-load cover; and catches
+// back / forward before Next.js does, so the page transition can cover the page first
+// (components/transition/PageTransition.tsx answers window.__ptPop; true means it took the event).
+const jsScript = [
+  "var d=document.documentElement;d.classList.add('js');",
+  "try{sessionStorage.getItem('pt-seen')?d.classList.add('pt-seen'):sessionStorage.setItem('pt-seen','1')}catch(e){d.classList.add('pt-seen')}",
+  "addEventListener('popstate',function(e){var h=window.__ptPop;if(h&&!e.__ptPass&&h(e.state))e.stopImmediatePropagation()},true)",
+].join("");
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -40,6 +49,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: jsScript }} />
       </head>
       <body>
+        <FirstCover />
         <a
           href="#main"
           className="label sr-only rounded-full focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:bg-blue focus:px-4 focus:py-3 focus:text-on-blue"
@@ -52,6 +62,7 @@ export default function RootLayout({
         </main>
         <Footer />
         <MotionRoot />
+        <PageTransition />
       </body>
     </html>
   );

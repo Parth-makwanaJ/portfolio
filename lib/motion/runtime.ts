@@ -8,9 +8,8 @@
  * - Card rows ([data-rise]) come in one card after another as they enter.
  * - The process line draws itself with the scroll (across on wide screens, down on phones); each
  *   step's marker lights as the line reaches it.
- * - A custom cursor on desktop, reading "View" over projects ([data-cursor="view"]).
  *
- * Reduced motion: no Lenis, no cursor, no movement; headings fade in (150 ms) and the line is full.
+ * Reduced motion: no Lenis, no movement; headings fade in (150 ms) and the line is full.
  * Elements already on screen when this runs are never hidden, so nothing visible ever flickers.
  */
 
@@ -37,7 +36,6 @@ export function start() {
     gsap.ticker.add((time) => lenis?.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
     setScroller(lenis);
-    setTimeout(startCursor, 0); // its own task
   }
   void document.fonts?.ready.then(() => ScrollTrigger.refresh());
   // The page height changes as fonts and images arrive, or when the services switch between pinned
@@ -476,65 +474,4 @@ function rises() {
       onEnter: () => gsap.to(items, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.08, clearProps: "all" }),
     });
   });
-}
-
-/* ------------------------------------------------------------------ cursor */
-
-function startCursor() {
-  const ring = document.createElement("div");
-  ring.className = "cursor cursor-ring";
-  ring.setAttribute("aria-hidden", "true");
-  ring.innerHTML = "<span>View</span>";
-  const dot = document.createElement("div");
-  dot.className = "cursor cursor-dot";
-  dot.setAttribute("aria-hidden", "true");
-  const els = [ring, dot];
-  els.forEach((el) => {
-    el.dataset.state = "hidden";
-    document.body.append(el);
-  });
-
-  const ringX = gsap.quickTo(ring, "x", { duration: 0.35, ease: "power3.out" });
-  const ringY = gsap.quickTo(ring, "y", { duration: 0.35, ease: "power3.out" });
-  let state = "hidden";
-  const setState = (s: string) => {
-    if (s === state) return;
-    state = s;
-    els.forEach((el) => (el.dataset.state = s));
-  };
-
-  const stateFor = (target: EventTarget | null) => {
-    const el = target instanceof Element ? target : null;
-    if (!el) return "default";
-    if (el.closest("input, textarea, select")) return "hidden";
-    if (el.closest('[data-cursor="view"]')) return "view";
-    if (el.closest("a, button, [role='button'], summary, label")) return "link";
-    return "default";
-  };
-
-  window.addEventListener(
-    "pointermove",
-    (e) => {
-      if (e.pointerType !== "mouse") return setState("hidden");
-      document.documentElement.classList.add("has-cursor");
-      gsap.set(dot, { x: e.clientX, y: e.clientY });
-      if (state === "hidden") gsap.set(ring, { x: e.clientX, y: e.clientY });
-      ringX(e.clientX);
-      ringY(e.clientY);
-      setState(stateFor(e.target));
-    },
-    { passive: true },
-  );
-  document.documentElement.addEventListener("pointerleave", () => setState("hidden"));
-  // Moving into something under a still pointer (scrolling) updates the state too.
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (state === "hidden") return;
-      const x = gsap.getProperty(dot, "x") as number;
-      const y = gsap.getProperty(dot, "y") as number;
-      setState(stateFor(document.elementFromPoint(x, y)));
-    },
-    { passive: true },
-  );
 }
