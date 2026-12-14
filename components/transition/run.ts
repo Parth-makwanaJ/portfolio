@@ -40,7 +40,7 @@ function overlay() {
   el.setAttribute("aria-hidden", "true");
   el.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg"><path pathLength="1" /></svg>' +
-    `<span class="pt-loader"><svg viewBox="${GLASSES_MARK.viewBox}"><path d="${GLASSES_MARK.d}" stroke-width="${GLASSES_MARK.strokeWidth}" /></svg></span>`;
+    `<span class="pt-loader"><svg viewBox="${GLASSES_MARK.viewBox}"><path d="${GLASSES_MARK.d}" fill-rule="evenodd" /></svg></span>`;
   document.body.append(el);
   svg = el.querySelector("svg");
   path = el.querySelector("path");

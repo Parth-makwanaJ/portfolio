@@ -9,10 +9,10 @@ import { FIRST_COVERS } from "@/lib/transition/first-cover";
  * navigations use the page transition instead (run.ts). One stroke for wide screens, one for
  * tall ones, each sliced to the viewport (scaled to cover it, never squashed). It is position:
  * fixed and never takes pointer events, so it moves nothing and blocks nothing. Its CSS is inlined
- * in the head (lib/transition/cover-css.ts), so the first paint is already blue. The glasses (a bold
- * drawing of my pair, so they are there in the first paint) sit on a white sticker in the middle
- * while the page loads, and again over the page being left when
- * a reload or a full navigation starts (html.pt-leaving).
+ * in the head (lib/transition/cover-css.ts), so the first paint is already blue. My glasses (the real
+ * frame's silhouette as inline SVG, scripts/glasses-icon.py, so they are there in the first paint)
+ * sit on a white sticker in the middle while the page loads, and again over the page being left
+ * when a reload or a full navigation starts (html.pt-leaving).
  */
 export function FirstCover() {
   return (
@@ -27,7 +27,7 @@ export function FirstCover() {
       })}
       <span className="pt-loader">
         <svg viewBox={GLASSES_MARK.viewBox}>
-          <path d={GLASSES_MARK.d} strokeWidth={GLASSES_MARK.strokeWidth} />
+          <path d={GLASSES_MARK.d} fillRule="evenodd" />
         </svg>
       </span>
     </div>

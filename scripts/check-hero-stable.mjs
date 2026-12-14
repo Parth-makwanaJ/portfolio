@@ -49,16 +49,27 @@ async function ink(page) {
   clip.width = Math.min(clip.width, page.viewportSize().width - clip.x);
   const { data, info } = await sharp(await page.screenshot({ clip })).raw().toBuffer({ resolveWithObject: true });
   const k = info.width / clip.width; // device px per css px
-  let x0 = Infinity, x1 = -1;
-  for (let y = 0; y < info.height; y++)
+  // each row's first and last ink, then the median over the rows: a real shift moves every row,
+  // while one dot landing a pixel lower on the shoulder's slanted edge moved a plain min/max by 2 px
+  const lefts = [], rights = [];
+  for (let y = 0; y < info.height; y++) {
+    let x0 = -1, x1 = -1;
     for (let x = 0; x < info.width; x++) {
       const i = (y * info.width + x) * info.channels;
       if ((data[i] + data[i + 1] + data[i + 2]) / 3 < 110) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
+        if (x0 < 0) x0 = x;
+        x1 = x;
       }
     }
-  return x1 < 0 ? null : { x: r1(clip.x + x0 / k), w: r1((x1 - x0 + 1) / k) };
+    if (x0 >= 0) {
+      lefts.push(x0);
+      rights.push(x1);
+    }
+  }
+  if (!lefts.length) return null;
+  const med = (a) => a.sort((p, q) => p - q)[a.length >> 1];
+  const x0 = med(lefts), x1 = med(rights);
+  return { x: r1(clip.x + x0 / k), w: r1((x1 - x0 + 1) / k) };
 }
 /** Mean absolute difference (0-255) of two screenshots of the same clip; blur: both blurred first;
  *  skip: [from, to] rows (fractions of the height) left out. */
