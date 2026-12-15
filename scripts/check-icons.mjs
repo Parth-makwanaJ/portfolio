@@ -1,8 +1,11 @@
 // Checks that every icon file is 32-bit RGBA: Turbopack's ICO decoder rejects an ICO whose PNG
 // entries are not RGBA ("The PNG is not in RGBA format!"), and the other icons are held to the same.
-//   - app/favicon.ico: each entry is a PNG with colour type 6 (RGBA) and 8 bits a channel, or a
+//   - public/favicon.ico: each entry is a PNG with colour type 6 (RGBA) and 8 bits a channel, or a
 //     32-bit BMP; its size matches the directory entry
-//   - app/icon.png, app/apple-icon.png, public/icons/*.png: PNG colour type 6, 8 bits a channel
+//   - public/icon.png, public/apple-icon.png, public/icons/*.png and the WINSTEEL page's
+//     public/winsteel/icon.png, apple-icon.png: PNG colour type 6, 8 bits a channel
+// Every icon lives in public/ and is linked from metadata: Next.js links icon files in app/ from
+// every route, which would put the portfolio's icons on /winsteel (and the other way round).
 // Every file is also decoded in full (sharp) to prove it is not just the header that is right.
 // Exits 1 on any failure. Usage: node scripts/check-icons.mjs
 import sharp from "sharp";
@@ -60,8 +63,8 @@ async function checkIco(file) {
   }
 }
 
-await checkIco("app/favicon.ico");
-const pngs = ["app/icon.png", "app/apple-icon.png", ...readdirSync(new URL("public/icons/", root)).filter((f) => f.endsWith(".png")).map((f) => `public/icons/${f}`)];
+await checkIco("public/favicon.ico");
+const pngs = ["public/icon.png", "public/apple-icon.png", "public/winsteel/icon.png", "public/winsteel/apple-icon.png", ...readdirSync(new URL("public/icons/", root)).filter((f) => f.endsWith(".png")).map((f) => `public/icons/${f}`)];
 for (const f of pngs) await checkPng(f, readFileSync(new URL(f, root)));
 
 console.log(failures ? `${failures} problem(s)` : "icons: every icon is RGBA");

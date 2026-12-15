@@ -8,8 +8,9 @@ import { hero } from "@/content/winsteel";
  * portfolio's (app/(site)/layout.tsx): none of the portfolio's header, footer, load cover, page
  * transitions, cursors, fonts, colours or icons reach this page. It is reachable only by its URL:
  * no link, no sitemap entry, noindex and nofollow (and not in robots.txt, which would list it).
- * Its icons and link-preview image are the files next to this layout (icon.png, apple-icon.png,
- * opengraph-image.jpg), made from the logo in the company PDF.
+ * Its icons (public/winsteel/icon.png, apple-icon.png, linked below; icon files in app/ would be
+ * linked from the portfolio's routes too) and link-preview image (opengraph-image.jpg, next to
+ * this layout) are made from the logo in the company PDF.
  */
 const title = "WINSTEEL Engineering Works Pvt. Ltd. | 54 Years of Engineering Excellence";
 const description = hero.tagline.join(" ");
@@ -19,6 +20,10 @@ export const metadata: Metadata = {
   title,
   description,
   robots: { index: false, follow: false },
+  icons: {
+    icon: [{ url: "/winsteel/icon.png", type: "image/png", sizes: "512x512" }],
+    apple: [{ url: "/winsteel/apple-icon.png", type: "image/png", sizes: "180x180" }],
+  },
   openGraph: {
     type: "website",
     url: "/winsteel",
@@ -41,7 +46,8 @@ const js = "document.documentElement.classList.add('ws-js')";
 
 export default function WinsteelLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the script below adds ws-js to <html> before React hydrates
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: js }} />
       </head>
