@@ -20,16 +20,19 @@ log "installing"
 npm ci --no-audit --no-fund
 
 log "building into .next-new"
-# .next/dev holds types the dev server generated for routes that may no longer exist; a stale
-# copy failed the server build once. Neither folder is needed to serve the live site.
-rm -rf .next/dev .next-new
+# .next/types and .next/dev/types hold route types generated for the live build, which import
+# pages from where they were then: once a route moves they no longer compile, and stale copies
+# failed the server build twice. The build into .next-new type-checks with tsconfig.next-new.json
+# (see next.config.ts), which never includes .next; these are removed as well, as none of them is
+# needed to serve the live site.
+rm -rf .next/types .next/dev .next-new
 if ! NEXT_DIST_DIR=.next-new npm run build; then
   log "build failed; the live site is untouched"
   rm -rf .next-new
   exit 1
 fi
-# Next rewrites tsconfig.json when its include list lacks the dist dir; keep the tree clean.
-git checkout -- tsconfig.json
+# Next rewrites a tsconfig whose include list lacks the dist dir; keep the tree clean.
+git checkout -- tsconfig.json tsconfig.next-new.json
 
 log "swapping the build in"
 rm -rf .next-prev
