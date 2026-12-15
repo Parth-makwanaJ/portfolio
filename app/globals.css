@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* the WINSTEEL client page (/winsteel) has its own CSS: keep its files out of the class scan */
+@source not "./winsteel";
+@source not "../components/winsteel";
+@source not "../content/winsteel.ts";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 

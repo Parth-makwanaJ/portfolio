@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
-import "./globals.css";
+import "../globals.css";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { MotionRoot } from "@/components/motion/MotionRoot";
@@ -36,6 +36,17 @@ export const metadata: Metadata = {
     "Parth Makwana builds solid backends, AI tools and fast websites. Backend developer and tech lead in Ahmedabad, India: Laravel, Node.js, AI, AWS and Shopify.",
   authors: [{ name: site.name, url: site.url }],
   creator: site.name,
+  // Static files in public/ (scripts/glasses-icon.py writes them), linked here rather than through
+  // app/favicon.ico and app/manifest.ts, which Next.js would link from every route, the WINSTEEL
+  // client page (app/winsteel/) included.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", type: "image/x-icon", sizes: "16x16 32x32 48x48" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }],
+  },
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {

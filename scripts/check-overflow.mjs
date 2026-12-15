@@ -16,7 +16,8 @@ VIEWPORTS.push({ width: 844, height: 390, label: "844x390 landscape" });
 async function routes() {
   const xml = await (await fetch(`${base}/sitemap.xml`)).text();
   const found = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
-  const set = new Set(["/", "/services", "/work", "/about", "/contact", ...found, "/this-page-does-not-exist"]);
+  // /winsteel is not in the sitemap (it is reachable only by its URL), so it is named here
+  const set = new Set(["/", "/services", "/work", "/about", "/contact", ...found, "/winsteel", "/this-page-does-not-exist"]);
   return [...set];
 }
 

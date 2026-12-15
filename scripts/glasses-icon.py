@@ -7,8 +7,10 @@ The lens shapes and the keyhole bridge are the frame's own; nothing is redrawn.
 Writes:
   components/transition/glasses-mark.ts   the silhouette traced to SVG path data (filled, even-odd),
                                           inlined in the cover's sticker so it paints with the HTML
-  app/favicon.ico (16, 32, 48), app/icon.png (512), app/apple-icon.png (180)
-  public/icons/icon-192.png, icon-512.png, icon-maskable-512.png (the manifest is app/manifest.ts)
+  public/favicon.ico (16, 32, 48), public/icon.png (512), public/apple-icon.png (180), linked from
+  app/(site)/layout.tsx
+  public/icons/icon-192.png, icon-512.png, icon-maskable-512.png (the manifest is
+  app/(site)/manifest.webmanifest/route.ts)
 
 The icons are white glasses on a square of the brand blue, which reads in light and dark tabs.
 Small sizes thicken the frame (a dilation of the silhouette, so the shape stays the same) until
@@ -147,9 +149,9 @@ def write_ico(path, images):
 
 
 def write_icons():
-    write_ico(ROOT / "app/favicon.ico", [icon(16), icon(32), icon(48)])
-    icon(512).save(ROOT / "app/icon.png", optimize=True)
-    icon(180, 0.12).save(ROOT / "app/apple-icon.png", optimize=True)
+    write_ico(ROOT / "public/favicon.ico", [icon(16), icon(32), icon(48)])
+    icon(512).save(ROOT / "public/icon.png", optimize=True)
+    icon(180, 0.12).save(ROOT / "public/apple-icon.png", optimize=True)
     (ROOT / "public/icons").mkdir(exist_ok=True)
     icon(192).save(ROOT / "public/icons/icon-192.png", optimize=True)
     icon(512).save(ROOT / "public/icons/icon-512.png", optimize=True)
@@ -198,7 +200,7 @@ if __name__ == "__main__":
     d = write_mark()
     write_icons()
     print(f"mask {MW}x{MH}, path {len(d)} chars, viewBox 0 0 {VW} {VH:g}")
-    print("wrote components/transition/glasses-mark.ts, app/favicon.ico, app/icon.png, app/apple-icon.png, public/icons/icon-192.png, icon-512.png, icon-maskable-512.png")
+    print("wrote components/transition/glasses-mark.ts, public/favicon.ico, public/icon.png, public/apple-icon.png, public/icons/icon-192.png, icon-512.png, icon-maskable-512.png")
     if PREVIEW:
         preview(PREVIEW)
         print(f"preview: {PREVIEW}/favicon-tabs.png, favicon-pixels.png, glasses-mark.svg")
