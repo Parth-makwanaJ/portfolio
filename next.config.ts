@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["radix-ui"],
     // Tailwind output is small (~11 KB gzipped); inlining it removes the render-blocking request.
     inlineCss: true,
+    // Two root layouts (app/(site)/ for the portfolio, app/winsteel/ for the client page): a URL
+    // that matches no route gets app/global-not-found.tsx, which wraps the portfolio's 404 in the
+    // portfolio's layout.
+    globalNotFound: true,
   },
   images: {
     // Images are resized by the remote host in content/site.ts (imageCdn), not by this server.

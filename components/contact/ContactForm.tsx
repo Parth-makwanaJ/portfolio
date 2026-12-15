@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { sendContact, type ContactState } from "@/app/contact/actions";
+import { sendContact, type ContactState } from "@/app/(site)/contact/actions";
 import { cx } from "@/lib/cx";
 
 const initial: ContactState = { status: "idle" };
