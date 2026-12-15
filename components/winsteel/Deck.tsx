@@ -47,6 +47,8 @@ export function Deck({ pages }: Props) {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let moveTimer = 0;
     let movingUntil = 0;
+    let risingUntil = 0; // the arriving page's cards and steps rise in until then (winsteel.css)
+    let restOverflow = 0; // how far that page overflows its screen at rest, measured before they rise
 
     const fromHash = () => {
       const m = /^#page-(\d+)$/.exec(location.hash);
@@ -58,12 +60,15 @@ export function Deck({ pages }: Props) {
     const scroller = (n = curRef.current) => sections[n].querySelector<HTMLElement>(".ws-body") ?? sections[n];
 
     const place = (to: number, from: number, animate: boolean) => {
+      const sc = scroller(to);
+      restOverflow = sc.scrollHeight - sc.clientHeight;
       sections.forEach((s, n) => {
         s.dataset.pos = n < to ? "before" : n > to ? "after" : "current";
         if (animate && (n === to || n === from)) s.setAttribute("data-move", "");
         else s.removeAttribute("data-move");
       });
       sections[to].setAttribute("data-seen", "");
+      risingUntil = performance.now() + 1000;
       window.clearTimeout(moveTimer);
       if (animate) {
         movingUntil = performance.now() + MOVE_MS;
@@ -113,10 +118,14 @@ export function Deck({ pages }: Props) {
       const d = document as FsDoc;
       return !!(d.fullscreenElement || d.webkitFullscreenElement) || dragging;
     };
+    // whether the current page is taller than its screen. Cards still rising in can poke a few
+    // pixels past its end, so while they do, the overflow measured at rest decides.
+    const overflows = (s: HTMLElement) =>
+      (performance.now() < risingUntil ? restOverflow : s.scrollHeight - s.clientHeight) >= 2;
     // whether the current page can still scroll inside itself in the direction of travel
     const canScroll = (dir: number) => {
       const s = scroller();
-      if (s.scrollHeight - s.clientHeight < 2) return false;
+      if (!overflows(s)) return false;
       return dir > 0 ? s.scrollTop + s.clientHeight < s.scrollHeight - 1 : s.scrollTop > 1;
     };
 
@@ -171,7 +180,7 @@ export function Deck({ pages }: Props) {
       }
       const t = e.touches[0];
       const s = scroller();
-      t0 = { x: t.clientX, y: t.clientY, at: performance.now(), inner: s.scrollHeight - s.clientHeight > 2 };
+      t0 = { x: t.clientX, y: t.clientY, at: performance.now(), inner: overflows(s) };
     };
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length !== 1) t0 = null; // a pinch
@@ -339,6 +348,7 @@ export function Deck({ pages }: Props) {
                 type="button"
                 className="ws-pager-n"
                 aria-label={`Go to page ${n + 1}: ${name}`}
+                data-tip={`${pad(n + 1)} · ${name}`}
                 aria-current={n === cur ? "page" : undefined}
                 onClick={() => go(n)}
               >
