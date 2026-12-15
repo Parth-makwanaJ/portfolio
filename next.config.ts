@@ -1,9 +1,18 @@
 import type { NextConfig } from "next";
 
+// deploy.sh builds into a separate folder and swaps it in only when the build succeeds, so a
+// failed build never touches the running site. `next start` keeps the default.
+const distDir = process.env.NEXT_DIST_DIR || ".next";
+
 const nextConfig: NextConfig = {
-  // deploy.sh builds into a separate folder and swaps it in only when the build succeeds, so a
-  // failed build never touches the running site. `next start` keeps the default.
-  distDir: process.env.NEXT_DIST_DIR || ".next",
+  distDir,
+  typescript: {
+    // A build into .next-new type-checks with tsconfig.next-new.json, which includes only
+    // .next-new's generated types. tsconfig.json includes .next/types, and on the server .next is
+    // the live build's folder: its route types are stale as soon as a route moves (they import
+    // pages from where they used to be), and once failed the deploy.
+    tsconfigPath: distDir === ".next-new" ? "tsconfig.next-new.json" : "tsconfig.json",
+  },
   experimental: {
     // radix-ui is one barrel that re-exports every primitive; load only what is used.
     optimizePackageImports: ["radix-ui"],
