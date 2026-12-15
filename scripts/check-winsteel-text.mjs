@@ -1,7 +1,8 @@
 // Text check for /winsteel: every line of the WINSTEEL company-introduction PDF must appear on the
 // built page character for character (spelling, capitals, punctuation, dashes, apostrophes), with
-// only whitespace normalised. Prints each PDF line with ✓ or ✗, then the text the page adds that
-// the PDF does not have (the Videos section, its captions), so the two can be compared at a glance.
+// only whitespace normalised and the client's approved changes (APPROVED) allowed. Prints each PDF
+// line with ✓ or ✗, then the text the page adds that the PDF does not have (the Videos section,
+// its captions), so the two can be compared at a glance.
 // Needs pdftotext (poppler) on the PATH and the PDF, which lives in the gitignored reference/.
 // Usage: node scripts/check-winsteel-text.mjs [baseUrl] [pdfPath]   (default http://localhost:3123)
 import { execFileSync } from "node:child_process";
@@ -16,6 +17,10 @@ if (!existsSync(pdf)) {
 }
 
 const norm = (s) => s.replace(/\s+/g, " ").trim();
+// lines the client has changed on purpose: PDF line -> what the page shows instead
+const APPROVED = {
+  "2020s": "2020", // the milestone year, changed by the client (15 Dec 2026)
+};
 
 let raw;
 try {
@@ -50,9 +55,10 @@ console.log(`winsteel-text: ${base}/winsteel (HTTP ${res?.status()}) against ${p
 slides.forEach((lines, i) => {
   console.log(`slide ${String(i + 1).padStart(2, "0")}`);
   for (const line of lines) {
-    const ok = pageAll.includes(line);
+    const want = APPROVED[line] ?? line;
+    const ok = pageAll.includes(want);
     if (!ok) missing++;
-    console.log(`  ${ok ? "✓" : "✗"} ${line}`);
+    console.log(`  ${ok ? "✓" : "✗"} ${line}${want !== line ? ` -> ${want} (approved change)` : ""}`);
   }
 });
 

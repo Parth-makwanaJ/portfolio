@@ -148,7 +148,7 @@ export const milestones = {
     { year: "1998", text: "SHIFT TO CURRENT PREMISES" },
     { year: "2007", text: "UNIT 2" },
     { year: "2009", text: "UNIT 3" },
-    { year: "2020s", text: "EXPANSION – UNITS 4 & 5" },
+    { year: "2020", text: "EXPANSION – UNITS 4 & 5" },
     { year: "2026", text: "54 YEARS OF EXCELLENCE" },
   ],
   closing: "From a focused engineering establishment to a multi-unit manufacturing organization.",

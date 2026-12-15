@@ -92,7 +92,7 @@ export default function WinsteelPage() {
           <p className="ws-top-brand">
             <span className="ws-top-name">{brand.name}</span> <span className="ws-top-sub">{brand.sub}</span>
           </p>
-          <img className="ws-top-logo" src="/winsteel/winsteel-logo-355.webp" alt="" width={355} height={203} />
+          <img className="ws-top-logo" src="/winsteel/logo/winsteel-logo-355.png" alt="" width={355} height={203} />
         </div>
       </header>
 
