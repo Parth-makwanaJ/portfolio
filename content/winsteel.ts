@@ -148,7 +148,7 @@ export const milestones = {
     { year: "1998", text: "SHIFT TO CURRENT PREMISES" },
     { year: "2007", text: "UNIT 2" },
     { year: "2009", text: "UNIT 3" },
-    { year: "2020s", text: "EXPANSION – UNITS 4 & 5" },
+    { year: "2020", text: "EXPANSION – UNITS 4 & 5" },
     { year: "2026", text: "54 YEARS OF EXCELLENCE" },
   ],
   closing: "From a focused engineering establishment to a multi-unit manufacturing organization.",
@@ -162,6 +162,11 @@ export const closing = {
   since: ["Since 1972", "54 Years of Engineering Excellence"], // shown as "Since 1972 | 54 Years of …"
   web: { label: "www.winsteel.in", href: "https://www.winsteel.in" },
   email: { label: "winsteel@winsteel.in", href: "mailto:winsteel@winsteel.in" },
+  // the PEB site and address (not in the PDF; added by the client, 15 Dec 2026)
+  peb: {
+    web: { label: "winsteelpeb.com", href: "https://winsteelpeb.com" },
+    email: { label: "contact@winsteelpeb.com", href: "mailto:contact@winsteelpeb.com" },
+  },
   thanks: "Thank You",
 };
 

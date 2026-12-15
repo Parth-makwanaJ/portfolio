@@ -73,7 +73,7 @@ function SectionHead({ id, label, heading, small }: { id: string; label: string;
 /** cards with the slides' coloured left borders, alternating from the slide's first colour */
 function Cards({ cards, start, kind = "three" }: { cards: WinsteelCard[]; start: "gold" | "blue"; kind?: "three" | "six" }) {
   return (
-    <ul className={`ws-cards ws-cards--${kind}`} data-reveal>
+    <ul className={`ws-cards ws-cards--${kind}`}>
       {cards.map((c, i) => (
         <li key={c.title} className="ws-card" data-accent={(i % 2 === 0) === (start === "gold") ? "gold" : "blue"}>
           <h3 className="ws-card-title">{c.title}</h3>
@@ -92,7 +92,7 @@ export default function WinsteelPage() {
           <p className="ws-top-brand">
             <span className="ws-top-name">{brand.name}</span> <span className="ws-top-sub">{brand.sub}</span>
           </p>
-          <img className="ws-top-logo" src="/winsteel/winsteel-logo-355.webp" alt="" width={355} height={203} />
+          <img className="ws-top-logo" src="/winsteel/logo/winsteel-logo.webp" alt="" width={184} height={132} />
         </div>
       </header>
 
@@ -157,7 +157,7 @@ export default function WinsteelPage() {
           <div className="ws-body">
             <div className="ws-wrap">
               <SectionHead id="execution" label={execution.label} heading={execution.heading} />
-              <ol className="ws-steps" data-reveal>
+              <ol className="ws-steps">
                 {execution.steps.map((s) => (
                   <li key={s.n} className="ws-step">
                     <span className="ws-step-n">{s.n}</span>
@@ -272,6 +272,12 @@ export default function WinsteelPage() {
                     {closing.web.label}
                   </a>{" "}
                   <span className="ws-mark-sep">|</span> <a href={closing.email.href}>{closing.email.label}</a>
+                </p>
+                <p className="ws-end-contact">
+                  <a href={closing.peb.web.href} target="_blank" rel="noopener">
+                    {closing.peb.web.label}
+                  </a>{" "}
+                  <span className="ws-mark-sep">|</span> <a href={closing.peb.email.href}>{closing.peb.email.label}</a>
                 </p>
                 <p className="ws-end-thanks">{closing.thanks}</p>
               </div>

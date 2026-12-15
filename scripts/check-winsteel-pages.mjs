@@ -13,6 +13,8 @@
 // - the address follows (#page-N), back and forward move between pages, /winsteel#page-6 opens
 //   page 6, and a resize keeps the page aligned;
 // - nothing moves while a seek bar is dragged, and ctrl+wheel (pinch-zoom) is left alone;
+// - on screens that hover, a hovered card, step or year lifts inside its page: it stays clear of
+//   its neighbours and the page numbers and never makes the page scroll;
 // - without JavaScript it is a plain scrolling page with all 11 sections.
 // Usage: node scripts/check-winsteel-pages.mjs [baseUrl]   (default http://localhost:3123)
 // Needs Playwright (npm i -D playwright). Uses the installed Chrome when there is one.
@@ -62,6 +64,15 @@ async function settle(p) {
   await p.waitForFunction(() => !document.querySelector("[data-move]"), null, {
     timeout: 3000,
   });
+  // and for the arriving page's cards and steps to finish rising in
+  await p.waitForFunction(
+    () =>
+      document
+        .getAnimations()
+        .every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity),
+    null,
+    { timeout: 3000 },
+  );
   await p.waitForTimeout(30);
   return p.evaluate(() => {
     const vh = innerHeight;
@@ -545,6 +556,75 @@ for (const [w, h] of SIZES) {
     await expectPage(p, where, 2, "a two-finger pinch");
   }
   if (errs.length) fail(where, `console errors: ${errs.join(" | ")}`);
+  await ctx.close();
+}
+
+// ---- hover: on screens with a mouse, every lifted card, step and year stays inside its page
+for (const [w, h] of SIZES.filter(([w]) => w >= 768)) {
+  const where = `${w}x${h} hover`;
+  console.log(where);
+  const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+  const p = await ctx.newPage();
+  await p.goto(URL_, { waitUntil: "networkidle" });
+  await p.waitForFunction(() => document.documentElement.classList.contains("ws-deck"));
+  if (!(await p.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches))) {
+    fail(where, "the browser does not report a hovering pointer");
+    await ctx.close();
+    continue;
+  }
+  let hovered = 0;
+  for (let n = 2; n <= 9; n++) {
+    await jump(p, n);
+    const items = await p.locator(`#page-${n} :is(.ws-card, .ws-step, .ws-tl-item)`).count();
+    for (let k = 0; k < items; k++) {
+      const item = p.locator(`#page-${n} :is(.ws-card, .ws-step, .ws-tl-item)`).nth(k);
+      const before = await p.evaluate(
+        ([n, k]) => {
+          const all = [...document.querySelectorAll(`#page-${n} :is(.ws-card, .ws-step, .ws-tl-item)`)];
+          return all.filter((_, j) => j !== k).map((e) => e.getBoundingClientRect().toJSON());
+        },
+        [n, k],
+      );
+      await item.hover();
+      await p.waitForTimeout(320);
+      const r = await p.evaluate(
+        ([n, k, others]) => {
+          const el = [...document.querySelectorAll(`#page-${n} :is(.ws-card, .ws-step, .ws-tl-item)`)][k];
+          const body = document.querySelector(`#page-${n} .ws-body`);
+          const a = el.getBoundingClientRect();
+          const v = body.getBoundingClientRect();
+          const pr = document.querySelector(".ws-pager").getBoundingClientRect();
+          const hit = (b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+          return {
+            name: el.querySelector("h3, .ws-step-title, .ws-tl-year")?.textContent,
+            moved: getComputedStyle(el).transform !== "none",
+            over: body.scrollHeight - body.clientHeight,
+            outside: a.top < v.top - 0.5 || a.bottom > v.bottom + 0.5 || a.left < v.left - 0.5 || a.right > v.right + 0.5,
+            overlaps: others.filter(hit).length,
+            pager: hit(pr),
+          };
+        },
+        [n, k, before],
+      );
+      hovered++;
+      const what = `page ${n}, hovering "${r.name}"`;
+      if (r.over > 1) fail(where, `${what}: the page now scrolls by ${r.over}px`);
+      if (r.outside) fail(where, `${what}: it lifts out of its page`);
+      if (r.overlaps) fail(where, `${what}: it overlaps ${r.overlaps} neighbour(s)`);
+      if (r.pager) fail(where, `${what}: it runs under the page numbers`);
+      if (/ws-card|ws-step/.test(await item.getAttribute("class")) && !r.moved) fail(where, `${what}: no lift`);
+    }
+  }
+  // a page number shows its name
+  await p.locator('.ws-pager-n[aria-label^="Go to page 3:"]').hover();
+  await p.waitForTimeout(260);
+  const tip = await p.evaluate(() => {
+    const b = document.querySelector('.ws-pager-n[aria-label^="Go to page 3:"]');
+    const cs = getComputedStyle(b, "::after");
+    return { text: cs.content, opacity: cs.opacity };
+  });
+  if (tip.text !== '"03 · What we do"' || tip.opacity !== "1") fail(where, `page 3's tip: ${tip.text} at opacity ${tip.opacity}`);
+  console.log(`  hovered ${hovered} cards, steps and years`);
   await ctx.close();
 }
 

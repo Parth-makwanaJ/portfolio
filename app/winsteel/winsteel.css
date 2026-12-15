@@ -20,6 +20,7 @@
   --ws-white: #ffffff;
   --ws-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ws-slide: cubic-bezier(0.65, 0, 0.35, 1);
+  --ws-out: cubic-bezier(0.22, 1, 0.36, 1); /* hover and press: a quick ease-out */
 
   /* the frame: the brand bar at the top, the band with the slide footer and page numbers at the
      foot of every page, the side margins and the content width */
@@ -369,12 +370,6 @@ html.ws-deck .ws-pager {
   font-size: 0.875rem;
   letter-spacing: 0.02em;
 }
-.ws-pager-step:not(:disabled):hover,
-.ws-pager-toggle:hover,
-.ws-pager-n:hover .ws-pager-num {
-  background: var(--ws-navy);
-  color: var(--ws-gold);
-}
 .ws-pager-step:active,
 .ws-pager-toggle:active,
 .ws-pager-n:active .ws-pager-num {
@@ -625,11 +620,9 @@ html:has(.ws-page--end[data-pos="current"]) .ws-pager-n[aria-current="page"] .ws
   padding: var(--ws-card-pad) var(--ws-card-pad) var(--ws-card-pad) calc(var(--ws-card-pad) + 0.3125rem);
   border-radius: 0 1rem 1rem 0;
   background: var(--ws-card);
-  box-shadow: inset 0 0 0 1px #e6edf3;
 }
 .ws-page--tint .ws-card {
   background: var(--ws-white);
-  box-shadow: inset 0 0 0 1px #dfe7ee;
 }
 .ws-card::before {
   content: "";
@@ -767,9 +760,6 @@ html:has(.ws-page--end[data-pos="current"]) .ws-pager-n[aria-current="page"] .ws
   margin-top: 0.1rem;
   border-radius: 50%;
   background: var(--ws-gold);
-  box-shadow:
-    0 0 0 1.5px rgb(20 42 62 / 0.55),
-    0 0 0 4px var(--ws-white);
 }
 .ws-tl-year {
   grid-area: year;
@@ -902,7 +892,7 @@ html:has(.ws-page--end[data-pos="current"]) .ws-pager-n[aria-current="page"] .ws
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 300ms var(--ws-ease);
+  transition: transform 300ms var(--ws-out);
 }
 .ws-thumb-img svg {
   position: absolute;
@@ -915,14 +905,9 @@ html:has(.ws-page--end[data-pos="current"]) .ws-pager-n[aria-current="page"] .ws
   border-radius: 50%;
   background: var(--ws-gold);
   fill: var(--ws-navy);
-  transition: transform 180ms var(--ws-ease);
-}
-.ws-thumb:hover .ws-thumb-img img {
-  transform: scale(1.05);
-}
-.ws-thumb:hover .ws-thumb-img svg,
-.ws-thumb:focus-visible .ws-thumb-img svg {
-  transform: scale(1.12);
+  transition:
+    transform 220ms var(--ws-out),
+    opacity 220ms var(--ws-out);
 }
 .ws-thumb:active .ws-thumb-img {
   transform: scale(0.97);
@@ -1048,12 +1033,13 @@ html:has(.ws-page--end[data-pos="current"]) .ws-pager-n[aria-current="page"] .ws
   border-radius: 50%;
   background: var(--ws-gold);
   fill: currentColor;
-  box-shadow: 0 0.5rem 1.75rem rgb(0 20 60 / 0.45);
+  box-shadow:
+    0 0.5rem 1.75rem rgb(0 20 60 / 0.45),
+    0 0 0 0 rgb(242 195 0 / 0.55);
   transition:
-    transform 180ms var(--ws-ease),
-    background-color 180ms var(--ws-ease);
+    transform 220ms var(--ws-out),
+    background-color 220ms var(--ws-out);
 }
-.ws-player-big:hover svg,
 .ws-player-big:focus-visible svg {
   transform: scale(1.08);
   background: #ffd21f;
@@ -1256,14 +1242,31 @@ html:has(.ws-page--end[data-pos="current"]) .ws-pager-n[aria-current="page"] .ws
   font-size: clamp(0.8125rem, 0.55rem + min(0.6vw, 0.9vh), 1.125rem);
 }
 .ws-end-contact a {
-  text-decoration: underline;
-  text-decoration-color: rgb(242 195 0 / 0.7);
-  text-underline-offset: 0.22em;
-  text-decoration-thickness: 2px;
-  transition: color 150ms var(--ws-ease);
+  position: relative;
+  text-decoration: none;
+  transition: color 220ms var(--ws-out);
 }
-.ws-end-contact a:hover {
-  color: var(--ws-gold);
+/* the underline: a quiet gold line at rest, and a full gold one that slides in from the left */
+.ws-end-contact a::before,
+.ws-end-contact a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.3em;
+  height: 2px;
+  background: rgb(242 195 0 / 0.55);
+}
+.ws-end-contact a::after {
+  background: var(--ws-gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 250ms var(--ws-out);
+}
+.ws-end-contact a:focus-visible {
+  outline: 3px solid var(--ws-gold);
+  outline-offset: 0.35em;
+  border-radius: 2px;
 }
 .ws-end-thanks {
   margin-top: var(--ws-sp);
@@ -1282,6 +1285,300 @@ html:has(.ws-page--end[data-pos="current"]) .ws-pager-n[aria-current="page"] .ws
   .ws-end-logo img {
     max-height: min(52vh, 26rem);
     max-height: min(52svh, 26rem);
+  }
+}
+
+/* ---- interaction. Hover only where a pointer can hover; a short press on touch; the same lift
+   and a clear ring for the keyboard. Only transform, opacity, colour and shadow change, so nothing
+   moves the layout. With reduced motion: colour and shadow only, nothing moves or grows. */
+.ws-card {
+  box-shadow:
+    inset 0 0 0 1px #e6edf3,
+    0 0 0 0 rgb(0 32 96 / 0);
+  transition:
+    transform 240ms var(--ws-out),
+    box-shadow 240ms var(--ws-out);
+}
+.ws-page--tint .ws-card {
+  box-shadow:
+    inset 0 0 0 1px #dfe7ee,
+    0 0 0 0 rgb(0 32 96 / 0);
+}
+.ws-card::before {
+  transform-origin: left;
+  transition:
+    transform 240ms var(--ws-out),
+    filter 240ms var(--ws-out);
+}
+.ws-card-title,
+.ws-step-title,
+.ws-tl-year {
+  transition:
+    color 240ms var(--ws-out),
+    text-shadow 240ms var(--ws-out);
+}
+.ws-step,
+.ws-tl-item {
+  transition: transform 240ms var(--ws-out);
+}
+.ws-step-n {
+  transition:
+    transform 240ms var(--ws-out),
+    background-color 240ms var(--ws-out),
+    box-shadow 240ms var(--ws-out);
+  box-shadow: 0 0 0 0 rgb(242 195 0 / 0);
+}
+.ws-tl-dot {
+  transition:
+    transform 240ms var(--ws-out),
+    box-shadow 240ms var(--ws-out);
+  box-shadow:
+    0 0 0 1.5px rgb(20 42 62 / 0.55),
+    0 0 0 4px var(--ws-white),
+    0 0 0 4px rgb(242 195 0 / 0);
+}
+.ws-pager-num {
+  transition:
+    background-color 200ms var(--ws-out),
+    color 200ms var(--ws-out),
+    transform 200ms var(--ws-out);
+}
+@keyframes ws-pulse {
+  to {
+    box-shadow:
+      0 0.5rem 1.75rem rgb(0 20 60 / 0.45),
+      0 0 0 1.1rem rgb(242 195 0 / 0);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* cards: a deeper shadow, a stronger bar, the title in navy */
+  .ws-card:hover {
+    box-shadow:
+      inset 0 0 0 1px #dfe7ee,
+      0 0.9rem 1.75rem -0.9rem rgb(0 32 96 / 0.4);
+  }
+  .ws-card:hover::before {
+    filter: brightness(1.1) saturate(1.15);
+  }
+  .ws-card:hover .ws-card-title {
+    color: var(--ws-navy);
+  }
+  /* process steps: the number deepens and rings gold */
+  .ws-step:hover .ws-step-n {
+    background: #ffcf1a;
+    box-shadow: 0 0 0 0.3rem rgb(242 195 0 / 0.3);
+  }
+  .ws-step:hover .ws-step-title {
+    color: var(--ws-navy);
+  }
+  /* the timeline: the dot glows gold, the year darkens and thickens (drawn, so it takes no room) */
+  .ws-tl-item:hover .ws-tl-dot {
+    box-shadow:
+      0 0 0 1.5px rgb(20 42 62 / 0.55),
+      0 0 0 4px var(--ws-white),
+      0 0 0.9rem 0.45rem rgb(242 195 0 / 0.55);
+  }
+  .ws-tl-item:hover .ws-tl-year {
+    color: var(--ws-navy);
+    text-shadow:
+      0.025em 0 0 currentColor,
+      -0.01em 0 0 currentColor;
+  }
+  /* page numbers */
+  .ws-pager-step:not(:disabled):hover,
+  .ws-pager-toggle:hover,
+  .ws-pager-n:hover .ws-pager-num {
+    background: var(--ws-navy);
+    color: var(--ws-gold);
+  }
+  /* videos: the play mark appears on a poster only when it is pointed at */
+  .ws-thumb .ws-thumb-img svg {
+    opacity: 0;
+  }
+  .ws-thumb:hover .ws-thumb-img svg {
+    opacity: 1;
+  }
+  .ws-player-big:hover svg {
+    background: #ffd21f;
+  }
+  /* links */
+  .ws-end-contact a:hover {
+    color: var(--ws-gold);
+  }
+  .ws-end-contact a:hover::after {
+    transform: scaleX(1);
+  }
+}
+.ws-thumb:focus-visible .ws-thumb-img svg {
+  opacity: 1;
+}
+.ws-end-contact a:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* the movement, only where motion is welcome */
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) {
+    .ws-card:hover {
+      transform: translateY(-4px) scale(1.02);
+    }
+    .ws-card:hover::before {
+      transform: scaleX(1.6);
+    }
+    .ws-step:hover {
+      transform: translateY(-3px);
+    }
+    .ws-step:hover .ws-step-n {
+      transform: scale(1.08);
+    }
+    .ws-tl-item:hover .ws-tl-dot {
+      transform: scale(1.25);
+    }
+    .ws-pager-n:hover .ws-pager-num {
+      transform: scale(1.08);
+    }
+    .ws-thumb .ws-thumb-img svg {
+      transform: scale(0.8);
+    }
+    .ws-thumb:hover .ws-thumb-img svg {
+      transform: none;
+    }
+    .ws-thumb:hover .ws-thumb-img img {
+      transform: scale(1.06);
+    }
+    .ws-player-big:hover svg {
+      transform: scale(1.06);
+      animation: ws-pulse 1.4s var(--ws-out) infinite;
+    }
+  }
+  /* the keyboard gets the same lift */
+  .ws-pager-n:focus-visible .ws-pager-num {
+    transform: scale(1.08);
+  }
+  .ws-thumb:focus-visible .ws-thumb-img img {
+    transform: scale(1.06);
+  }
+  /* touch: a short press instead of a hover */
+  @media (hover: none) {
+    .ws-card:active,
+    .ws-step:active,
+    .ws-tl-item:active {
+      transform: scale(0.98);
+      transition-duration: 120ms;
+    }
+  }
+}
+/* reduced motion: the slide-in underline simply appears */
+@media (prefers-reduced-motion: reduce) {
+  .ws-end-contact a::after {
+    transform: none;
+    opacity: 0;
+  }
+  .ws-end-contact a:focus-visible::after {
+    opacity: 1;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ws-end-contact a:hover::after {
+      opacity: 1;
+    }
+  }
+}
+
+/* page numbers on wider screens: the page's name in a small tip above the number */
+@media (min-width: 48rem) {
+  .ws-pager-n {
+    position: relative;
+  }
+  .ws-pager-n::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 0.6rem);
+    left: 50%;
+    padding: 0.3rem 0.6rem;
+    border-radius: 0.4rem;
+    background: var(--ws-navy);
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.3),
+      0 0.4rem 1rem rgb(0 20 60 / 0.25);
+    color: var(--ws-white);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    opacity: 0;
+    translate: -50% 0.25rem;
+    pointer-events: none;
+    transition:
+      opacity 200ms var(--ws-out),
+      translate 200ms var(--ws-out);
+  }
+  /* the last numbers sit near the screen's edge: their tips open to the left */
+  .ws-pager-list li:nth-child(n + 8) .ws-pager-n::after {
+    left: auto;
+    right: 0;
+    translate: 0 0.25rem;
+  }
+  .ws-pager-n:focus-visible::after {
+    opacity: 1;
+    translate: -50% 0;
+  }
+  .ws-pager-list li:nth-child(n + 8) .ws-pager-n:focus-visible::after {
+    translate: 0 0;
+  }
+}
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
+  .ws-pager-n:hover::after {
+    opacity: 1;
+    translate: -50% 0;
+  }
+  .ws-pager-list li:nth-child(n + 8) .ws-pager-n:hover::after {
+    translate: 0 0;
+  }
+}
+
+/* ---- a page's cards and steps rise in, one after another, each time the page arrives */
+.ws-cards > :nth-child(2),
+.ws-steps > :nth-child(2) {
+  --i: 1;
+}
+.ws-cards > :nth-child(3),
+.ws-steps > :nth-child(3) {
+  --i: 2;
+}
+.ws-cards > :nth-child(4),
+.ws-steps > :nth-child(4) {
+  --i: 3;
+}
+.ws-cards > :nth-child(5),
+.ws-steps > :nth-child(5) {
+  --i: 4;
+}
+.ws-cards > :nth-child(6),
+.ws-steps > :nth-child(6) {
+  --i: 5;
+}
+.ws-steps > :nth-child(7) {
+  --i: 6;
+}
+.ws-steps > :nth-child(8) {
+  --i: 7;
+}
+@keyframes ws-rise {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* 60 ms apart (55 ms for the eight steps), the last starting within 400 ms; "backwards" so the
+     hover's transform is free once it ends */
+  html.ws-deck .ws-page[data-pos="current"] :is(.ws-card, .ws-step) {
+    animation: ws-rise 320ms var(--ws-out) backwards;
+    animation-delay: calc(180ms + var(--i, 0) * var(--gap, 60ms));
+  }
+  .ws-steps {
+    --gap: 55ms;
   }
 }
 
