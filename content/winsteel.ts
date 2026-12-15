@@ -162,6 +162,11 @@ export const closing = {
   since: ["Since 1972", "54 Years of Engineering Excellence"], // shown as "Since 1972 | 54 Years of …"
   web: { label: "www.winsteel.in", href: "https://www.winsteel.in" },
   email: { label: "winsteel@winsteel.in", href: "mailto:winsteel@winsteel.in" },
+  // the PEB site and address (not in the PDF; added by the client, 15 Dec 2026)
+  peb: {
+    web: { label: "winsteelpeb.com", href: "https://winsteelpeb.com" },
+    email: { label: "contact@winsteelpeb.com", href: "mailto:contact@winsteelpeb.com" },
+  },
   thanks: "Thank You",
 };
 

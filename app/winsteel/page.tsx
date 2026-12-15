@@ -273,6 +273,12 @@ export default function WinsteelPage() {
                   </a>{" "}
                   <span className="ws-mark-sep">|</span> <a href={closing.email.href}>{closing.email.label}</a>
                 </p>
+                <p className="ws-end-contact">
+                  <a href={closing.peb.web.href} target="_blank" rel="noopener">
+                    {closing.peb.web.label}
+                  </a>{" "}
+                  <span className="ws-mark-sep">|</span> <a href={closing.peb.email.href}>{closing.peb.email.label}</a>
+                </p>
                 <p className="ws-end-thanks">{closing.thanks}</p>
               </div>
             </div>
