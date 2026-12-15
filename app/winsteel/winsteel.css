@@ -2,6 +2,12 @@
  * The WINSTEEL client page. Its own styles only: nothing from the portfolio (app/globals.css is
  * not loaded here). Colours are the PDF's own (sampled from the slides' text and shapes), the face
  * is the slides' Arial.
+ *
+ * Two modes. Without JavaScript (and until components/winsteel/Deck.tsx runs) the pages are a
+ * plain scrolling page, each a screen tall. With it, html.ws-deck: every page fills the screen,
+ * one at a time, and sizes below are set so that each page's whole content fits its screen, from
+ * a 360x640 phone to 1920x1080. Sizes follow the smaller of the width and the height (min(vw, vh))
+ * so a short wide screen (1280x720) gets smaller type, not a cut-off page.
  */
 .ws {
   --ws-navy: #002060;
@@ -12,19 +18,86 @@
   --ws-card: #f7fafc;
   --ws-tint: #eef3f8;
   --ws-white: #ffffff;
-  --ws-gutter: clamp(1rem, 4vw, 3rem);
-  --ws-max: 75rem;
   --ws-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ws-slide: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* the frame: the brand bar at the top, the band with the slide footer and page numbers at the
+     foot of every page, the side margins and the content width */
+  --ws-top-h: 2.75rem;
+  --ws-band-h: 3.25rem;
+  --ws-gutter: clamp(1rem, 4vw, 3rem);
+  --ws-max: 76rem;
+
+  /* type and space, fluid between the phone and the large screen */
+  --ws-fs-label: clamp(0.625rem, 0.4rem + min(0.5vw, 0.75vh), 0.9375rem);
+  --ws-fs-h2: clamp(1.375rem, 0.5rem + min(3vw, 4.6vh), 3.5rem);
+  --ws-fs-h2s: clamp(1rem, 0.4rem + min(1.8vw, 2.8vh), 2.25rem);
+  --ws-fs-h3: clamp(1.0625rem, 0.4rem + min(1.8vw, 2.7vh), 2.25rem);
+  --ws-fs-intro: clamp(0.875rem, 0.4rem + min(1.2vw, 1.75vh), 1.625rem);
+  --ws-fs-card-t: clamp(0.8125rem, 0.4rem + min(0.95vw, 1.4vh), 1.5rem);
+  --ws-fs-card: clamp(0.75rem, 0.4rem + min(0.8vw, 1.2vh), 1.3125rem);
+  --ws-sp: clamp(0.75rem, min(3vw, 4vh), 3.5rem);
+  --ws-sp-s: clamp(0.5rem, min(1.6vw, 2.2vh), 1.6rem);
+  --ws-card-pad: clamp(0.6rem, min(1.9vw, 2.7vh), 2rem);
 
   margin: 0;
   background: var(--ws-white);
   color: var(--ws-ink);
   font-family: Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif;
   font-size: 1rem;
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
+}
+@media (min-width: 48rem) {
+  .ws {
+    --ws-top-h: 3.5rem;
+    --ws-band-h: 3.75rem;
+  }
+}
+/* tall phones (390x844, 412x915): the height allows larger type */
+@media (max-width: 47.99rem) and (min-height: 48rem) {
+  .ws {
+    --ws-fs-h2: 1.5rem;
+    --ws-fs-h2s: 1.0625rem;
+    --ws-fs-h3: 1.1875rem;
+    --ws-fs-intro: 0.9375rem;
+    --ws-fs-card-t: 0.875rem;
+    --ws-fs-card: 0.8125rem;
+    --ws-sp: 1.1rem;
+    --ws-sp-s: 0.65rem;
+    --ws-card-pad: 0.75rem;
+  }
+}
+/* portrait tablets (768x1024): width-led tokens come out small, the height is there */
+@media (min-width: 48rem) and (max-aspect-ratio: 4/5) {
+  .ws {
+    --ws-fs-label: 0.875rem;
+    --ws-fs-h2: 2.5rem;
+    --ws-fs-h2s: 1.5rem;
+    --ws-fs-h3: 1.625rem;
+    --ws-fs-intro: 1.25rem;
+    --ws-fs-card-t: 1.125rem;
+    --ws-fs-card: 1.0625rem;
+    --ws-sp: 2rem;
+    --ws-sp-s: 1.125rem;
+    --ws-card-pad: 1.25rem;
+  }
+}
+/* short phones (360x640 and the like): tighter still */
+@media (max-width: 47.99rem) and (max-height: 44rem) {
+  .ws {
+    --ws-fs-h2: 1.25rem;
+    --ws-fs-h2s: 0.9375rem;
+    --ws-fs-h3: 1rem;
+    --ws-fs-intro: 0.8125rem;
+    --ws-fs-card-t: 0.75rem;
+    --ws-fs-card: 0.6875rem;
+    --ws-sp: 0.625rem;
+    --ws-sp-s: 0.4rem;
+    --ws-card-pad: 0.5rem;
+  }
 }
 .ws *,
 .ws *::before,
@@ -60,9 +133,24 @@
   margin-inline: auto;
   padding-inline: var(--ws-gutter);
 }
+.ws-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 
-/* ---- top bar: the slides' header */
+/* ---- the brand bar: the slides' header */
 .ws-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--ws-top-h);
   border-bottom: 1px solid #e3e9ef;
   background: var(--ws-white);
 }
@@ -71,35 +159,325 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 4rem;
+  height: 100%;
 }
 .ws-top-brand {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 0.9rem;
-  row-gap: 0.1rem;
+  column-gap: 0.75rem;
   font-weight: 700;
+  line-height: 1.15;
 }
 .ws-top-name {
   color: var(--ws-blue);
-  font-size: 1.25rem;
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
   letter-spacing: 0.01em;
 }
 .ws-top-sub {
   color: var(--ws-muted);
-  font-size: 0.75rem;
+  font-size: clamp(0.5625rem, 0.5rem + 0.2vw, 0.75rem);
   letter-spacing: 0.04em;
 }
 .ws-top-logo {
-  width: 4.75rem;
+  width: auto;
+  height: calc(var(--ws-top-h) - 0.75rem);
   flex: none;
 }
 
+/* ---- a page: the content, centred, then the band at its foot */
+.ws-page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--ws-top-h));
+  min-height: calc(100svh - var(--ws-top-h));
+  scroll-margin-top: var(--ws-top-h);
+  background: var(--ws-white);
+}
+.ws-page--tint {
+  background: var(--ws-tint);
+}
+.ws-body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: var(--ws-sp);
+}
+.ws-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--ws-band-h);
+}
+.ws-foot-inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.ws-mark {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.4rem;
+  width: 100%;
+  padding-top: 0.15rem;
+  color: var(--ws-muted);
+  font-size: clamp(0.5625rem, 0.5rem + 0.2vw, 0.6875rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+}
+.ws-mark-sep {
+  color: var(--ws-gold);
+  padding-inline: 0.15rem;
+}
+.ws-mark-n {
+  margin-left: auto;
+  color: var(--ws-blue);
+  font-size: 0.75rem;
+}
+
+/* the page mode */
+html.ws-deck,
+html.ws-deck body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.ws-deck .ws-top {
+  position: fixed;
+  inset: 0 0 auto;
+}
+html.ws-deck .ws-pages {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+}
+html.ws-deck .ws-page {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  padding-top: var(--ws-top-h);
+  overflow: hidden;
+  visibility: hidden;
+  translate: 0 100%;
+}
+/* only on a screen too small for a page: its body scrolls inside itself, above the band, so the
+   page numbers never sit over content. Auto margins centre it (and never push it out of reach). */
+html.ws-deck .ws-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  justify-content: flex-start;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.ws-deck .ws-body > :first-child {
+  margin-top: auto;
+}
+html.ws-deck .ws-body > :last-child {
+  margin-bottom: auto;
+}
+html.ws-deck .ws-page[data-pos="before"] {
+  translate: 0 -100%;
+}
+html.ws-deck .ws-page[data-pos="current"] {
+  translate: none;
+  visibility: visible;
+}
+html.ws-deck .ws-page[data-move] {
+  visibility: visible;
+  transition: translate 700ms var(--ws-slide);
+}
+html.ws-deck .ws-mark-n {
+  display: none; /* the page numbers at the bottom right show it */
+}
+html.ws-deck .ws-mark {
+  padding-right: 9.5rem; /* clear of the page numbers on phones */
+}
+@media (max-width: 47.99rem) {
+  html.ws-deck .ws-mark {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  html.ws-deck .ws-mark .ws-mark-sep {
+    display: none;
+  }
+}
+@media (min-width: 48rem) {
+  html.ws-deck .ws-mark {
+    padding-right: 27rem;
+  }
+}
+
+/* ---- the page numbers */
+.ws-pager {
+  display: none;
+}
+html.ws-deck .ws-pager {
+  --d: 2.25rem;
+  position: fixed;
+  z-index: 30;
+  right: max(var(--ws-gutter), calc((100vw - var(--ws-max)) / 2));
+  bottom: calc((var(--ws-band-h) - var(--d)) / 2);
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.ws-pager button {
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ws-pager-step,
+.ws-pager-toggle,
+.ws-pager-num {
+  display: grid;
+  place-items: center;
+  height: var(--d);
+  border: 2px solid var(--ws-navy);
+  border-radius: 999px;
+  background: var(--ws-white);
+  color: var(--ws-navy);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 150ms var(--ws-ease),
+    color 150ms var(--ws-ease),
+    transform 150ms var(--ws-ease);
+}
+.ws-pager-step {
+  width: var(--d);
+  padding: 0;
+}
+.ws-pager-step svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ws-pager-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ws-pager-toggle {
+  padding: 0 0.85rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+.ws-pager-step:not(:disabled):hover,
+.ws-pager-toggle:hover,
+.ws-pager-n:hover .ws-pager-num {
+  background: var(--ws-navy);
+  color: var(--ws-gold);
+}
+.ws-pager-step:active,
+.ws-pager-toggle:active,
+.ws-pager-n:active .ws-pager-num {
+  transform: scale(0.94);
+}
+.ws-pager-n {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ws-ink);
+  text-align: left;
+}
+.ws-pager-num {
+  flex: none;
+  width: var(--d);
+  font-size: 0.8125rem;
+}
+.ws-pager-n[aria-current="page"] .ws-pager-num {
+  background: var(--ws-navy);
+  color: var(--ws-gold);
+}
+/* on the navy closing page the current number keeps a gold ring, to stand out from the navy */
+html:has(.ws-page--end[data-pos="current"]) .ws-pager-n[aria-current="page"] .ws-pager-num {
+  border-color: var(--ws-gold);
+}
+.ws-pager-name {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.ws-pager-n:focus-visible {
+  outline: none;
+}
+.ws-pager-n:focus-visible .ws-pager-num {
+  outline: 3px solid var(--ws-gold);
+  outline-offset: 2px;
+}
+/* phones: "03 / 11" opens the list of pages */
+.ws-pager-list {
+  display: none;
+}
+.ws-pager[data-open] .ws-pager-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.6rem);
+  display: grid;
+  gap: 0.35rem;
+  width: max-content;
+  max-height: calc(100vh - var(--ws-top-h) - var(--ws-band-h) - 1rem);
+  max-height: calc(100dvh - var(--ws-top-h) - var(--ws-band-h) - 1rem);
+  overflow-y: auto;
+  padding: 0.6rem 1rem 0.6rem 0.6rem;
+  border-radius: 1.25rem;
+  background: var(--ws-white);
+  box-shadow:
+    0 0 0 1px rgb(0 32 96 / 0.12),
+    0 0.75rem 2.5rem rgb(0 20 60 / 0.25);
+}
+@media (max-height: 40rem) {
+  .ws-pager[data-open] .ws-pager-list {
+    --d: 1.9rem;
+    gap: 0.2rem;
+  }
+}
+/* larger screens: every number, in a row */
+@media (min-width: 48rem) {
+  html.ws-deck .ws-pager {
+    --d: 2rem;
+  }
+  .ws-pager-step,
+  .ws-pager-toggle {
+    display: none;
+  }
+  .ws-pager .ws-pager-list,
+  .ws-pager[data-open] .ws-pager-list {
+    position: static;
+    display: flex;
+    gap: 0.375rem;
+    width: auto;
+    max-height: none;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .ws-pager-name {
+    display: none;
+  }
+  .ws-pager-num {
+    font-size: 0.75rem;
+  }
+}
+
 /* ---- 1: the cover */
+.ws-page--hero .ws-body {
+  padding-block: 0;
+}
 .ws-hero {
   position: relative;
-  background: var(--ws-white);
 }
 .ws-hero::before {
   /* the cover slide's gold edge */
@@ -110,23 +488,25 @@
   background: var(--ws-gold);
 }
 .ws-hero-inner {
+  flex: 1;
   display: grid;
-  gap: clamp(1.5rem, 4vw, 4rem);
-  align-items: center;
-  padding-block: clamp(2rem, 6vw, 5rem);
+  align-content: center;
+  justify-items: center;
+  gap: var(--ws-sp);
+  padding-block: var(--ws-sp);
 }
 .ws-hero-logo img {
-  width: min(100%, 28.75rem);
-  margin-inline: auto;
+  width: auto;
+  max-height: min(34vh, 20rem);
+  max-height: min(34svh, 20rem);
 }
 .ws-hero-tagline {
-  color: var(--ws-navy);
-  font-size: clamp(1.25rem, 1rem + 1.3vw, 2.125rem);
-  line-height: 1.32;
   max-width: 34ch;
-}
-.ws-hero-tagline span {
-  display: inline;
+  color: var(--ws-navy);
+  font-size: clamp(1rem, 0.55rem + min(1.6vw, 2.4vh), 2.125rem);
+  line-height: 1.32;
+  text-align: center;
+  text-wrap: balance;
 }
 .ws-hero-band {
   background: var(--ws-navy);
@@ -134,24 +514,34 @@
 }
 .ws-hero-band-inner {
   display: grid;
-  gap: 0.6rem;
-  padding-block: 1.6rem;
+  gap: 0.35rem;
+  padding-block: clamp(0.85rem, min(2vw, 2.6vh), 1.6rem);
   font-weight: 700;
 }
 .ws-hero-excellence,
 .ws-hero-forming {
   color: var(--ws-gold);
-  font-size: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
+  font-size: clamp(0.875rem, 0.6rem + min(0.7vw, 1vh), 1.25rem);
   letter-spacing: 0.02em;
 }
 .ws-hero-years {
-  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.125rem);
+  font-size: clamp(0.875rem, 0.6rem + min(0.6vw, 0.9vh), 1.125rem);
   letter-spacing: 0.06em;
 }
-@media (min-width: 60rem) {
+@media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
   .ws-hero-inner {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    min-height: min(36rem, calc(100svh - 4rem - 5rem));
+    justify-items: stretch;
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+  .ws-hero-logo img {
+    max-height: min(52vh, 30rem);
+    max-height: min(52svh, 30rem);
+    margin-inline: auto;
+  }
+  .ws-hero-tagline {
+    text-align: left;
   }
   .ws-hero-tagline span {
     display: block;
@@ -165,81 +555,79 @@
   }
 }
 
-/* ---- sections */
-.ws-section {
-  padding-block: clamp(3.5rem, 7vw, 6.5rem) clamp(1.5rem, 3vw, 2rem);
-  background: var(--ws-white);
-}
-.ws-section--tint {
-  background: var(--ws-tint);
-}
+/* ---- section heads */
 .ws-head {
-  padding-bottom: clamp(1rem, 2vw, 1.4rem);
+  padding-bottom: var(--ws-sp-s);
   border-bottom: 2px solid var(--ws-blue);
-  margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+  margin-bottom: var(--ws-sp);
 }
 .ws-label {
   display: inline-block;
-  margin-bottom: 0.9rem;
-  padding: 0.3rem 0.65rem;
+  margin-bottom: var(--ws-sp-s);
+  padding: 0.3em 0.65em;
   border-radius: 0.25rem;
   background: var(--ws-gold);
   color: var(--ws-ink);
-  font-size: 0.75rem;
+  font-size: var(--ws-fs-label);
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.2;
 }
 .ws-h2 {
   color: var(--ws-ink);
-  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  font-size: var(--ws-fs-h2);
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
 .ws-h2--small {
-  font-size: clamp(1.25rem, 1rem + 1.1vw, 1.875rem);
+  font-size: var(--ws-fs-h2s);
   line-height: 1.25;
 }
 .ws-intro {
   max-width: 62rem;
-  margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
-  font-size: clamp(1.0625rem, 0.95rem + 0.55vw, 1.375rem);
+  margin-bottom: var(--ws-sp);
+  font-size: var(--ws-fs-intro);
   line-height: 1.5;
   text-wrap: pretty;
 }
 .ws-project-title {
-  margin-bottom: 1rem;
+  margin-bottom: var(--ws-sp-s);
   color: var(--ws-blue);
-  font-size: clamp(1.375rem, 1.1rem + 1.1vw, 2rem);
+  font-size: var(--ws-fs-h3);
   font-weight: 700;
   line-height: 1.2;
 }
 
-/* cards with the slides' coloured left border */
+/* ---- cards with the slides' coloured left border */
 .ws-cards {
   display: grid;
-  gap: clamp(0.875rem, 2vw, 1.5rem);
+  gap: var(--ws-sp-s);
 }
-@media (min-width: 40rem) {
-  .ws-cards--3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (min-width: 36rem) {
+  .ws-cards--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ws-sp);
   }
 }
+.ws-cards--six {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 @media (min-width: 62rem) {
-  .ws-cards--3 {
+  .ws-cards--six {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ws-sp);
   }
 }
 .ws-card {
   position: relative;
-  padding: clamp(1.25rem, 2.2vw, 1.6rem) clamp(1.25rem, 2.2vw, 1.75rem) clamp(1.4rem, 2.6vw, 2rem) clamp(1.5rem, 2.6vw, 2rem);
-  border-radius: 0 1.1rem 1.1rem 0;
+  padding: var(--ws-card-pad) var(--ws-card-pad) var(--ws-card-pad) calc(var(--ws-card-pad) + 0.3125rem);
+  border-radius: 0 1rem 1rem 0;
   background: var(--ws-card);
   box-shadow: inset 0 0 0 1px #e6edf3;
 }
-.ws-section--tint .ws-card {
+.ws-page--tint .ws-card {
   background: var(--ws-white);
   box-shadow: inset 0 0 0 1px #dfe7ee;
 }
@@ -254,128 +642,88 @@
   background: var(--ws-blue);
 }
 .ws-card-title {
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.35em;
   color: var(--ws-blue);
-  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  font-size: var(--ws-fs-card-t);
   font-weight: 700;
   line-height: 1.25;
 }
 .ws-card-text {
-  font-size: 1rem;
-  line-height: 1.55;
+  font-size: var(--ws-fs-card);
+  line-height: 1.45;
 }
 
-/* the slides' footer, as each section's closing marker */
-.ws-mark {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: clamp(2.5rem, 5vw, 4rem);
-  padding-top: 0.9rem;
-  border-top: 1px solid rgb(90 110 125 / 0.22);
-  color: var(--ws-muted);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-.ws-mark-sep {
-  color: var(--ws-gold);
-  padding-inline: 0.15rem;
-}
-.ws-mark-n {
-  margin-left: auto;
-  color: var(--ws-blue);
-  font-size: 0.75rem;
-}
-
-/* ---- 4: the process */
+/* ---- 4: the process, 2 x 4 on phones, 4 x 2 on larger screens */
 .ws-steps {
+  --n: clamp(1.75rem, 1.2rem + min(1.6vw, 2.2vh), 3rem);
   display: grid;
-  gap: 0;
-  counter-reset: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ws-sp) var(--ws-sp-s);
 }
 .ws-step {
   position: relative;
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   align-content: start; /* a taller neighbour must not stretch the rows */
-  gap: 1rem;
-  padding-bottom: 1.6rem;
-}
-.ws-step::before {
-  /* the line joining the numbers */
-  content: "";
-  position: absolute;
-  left: 1.5rem;
-  top: 3rem;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: rgb(0 90 156 / 0.25);
-}
-.ws-step:last-child::before {
-  display: none;
+  column-gap: 0.5rem;
 }
 .ws-step-n {
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: var(--n);
+  height: var(--n);
   border-radius: 50%;
   background: var(--ws-gold);
   color: var(--ws-ink);
-  font-size: 1.125rem;
+  font-size: calc(var(--n) * 0.4);
   font-weight: 700;
 }
 .ws-step-title {
-  margin: 0.25rem 0 0.35rem;
   color: var(--ws-blue);
-  font-size: 1.0625rem;
+  font-size: var(--ws-fs-card-t);
   font-weight: 700;
   letter-spacing: 0.02em;
+  line-height: 1.2;
 }
 .ws-step-text {
-  font-size: 1rem;
-  line-height: 1.5;
-}
-@media (min-width: 40rem) {
-  .ws-steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 2rem;
-  }
-  .ws-step::before {
-    display: none;
-  }
+  grid-column: 1 / -1;
+  margin-top: 0.35em;
+  font-size: var(--ws-fs-card);
+  line-height: 1.4;
 }
 @media (min-width: 62rem) {
   .ws-steps {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: 2.5rem;
+    gap: calc(var(--ws-sp) * 1.3) var(--ws-sp);
   }
   .ws-step {
     grid-template-columns: 1fr;
-    gap: 0.9rem;
-    padding: 0 1rem 0 0;
+    row-gap: var(--ws-sp-s);
+    padding-right: 1rem;
   }
   .ws-step::before {
     /* the line runs on from each number to the next */
-    display: block;
-    left: 3.75rem;
+    content: "";
+    position: absolute;
+    left: calc(var(--n) + 0.75rem);
     right: 0.75rem;
-    top: 1.5rem;
-    bottom: auto;
-    width: auto;
+    top: calc(var(--n) / 2);
     height: 2px;
-    margin: -1px 0 0;
+    margin-top: -1px;
+    background: rgb(0 90 156 / 0.25);
   }
   .ws-step:nth-child(4n)::before {
     display: none;
   }
+  .ws-step-text {
+    margin-top: 0;
+  }
 }
 .ws-closing-line {
-  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  margin-top: var(--ws-sp);
   color: var(--ws-muted);
-  font-size: clamp(1rem, 0.95rem + 0.35vw, 1.1875rem);
+  font-size: var(--ws-fs-intro);
   font-weight: 700;
   line-height: 1.45;
   text-wrap: balance;
@@ -388,17 +736,17 @@
 
 /* ---- 9: the timeline (vertical on phones) */
 .ws-timeline {
+  --dot: clamp(1rem, 0.8rem + min(0.6vw, 0.9vh), 1.5rem);
   position: relative;
   display: grid;
-  gap: 1.4rem;
-  padding-left: 0.25rem;
+  gap: var(--ws-sp-s);
 }
 .ws-timeline::before {
   content: "";
   position: absolute;
-  left: calc(0.25rem + 0.75rem);
-  top: 0.75rem;
-  bottom: 0.75rem;
+  left: calc(var(--dot) / 2);
+  top: calc(var(--dot) / 2);
+  bottom: calc(var(--dot) / 2);
   width: 3px;
   margin-left: -1.5px;
   background: var(--ws-blue);
@@ -406,44 +754,46 @@
 .ws-tl-item {
   position: relative;
   display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr);
+  grid-template-columns: var(--dot) minmax(0, 1fr);
   grid-template-areas: "dot year" "dot text";
-  column-gap: 1rem;
+  column-gap: 0.85rem;
   align-items: start;
   align-content: start; /* keeps every dot on the line when a label wraps */
 }
 .ws-tl-dot {
   grid-area: dot;
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-top: 0.15rem;
+  width: var(--dot);
+  height: var(--dot);
+  margin-top: 0.1rem;
   border-radius: 50%;
   background: var(--ws-gold);
-  box-shadow: 0 0 0 1.5px rgb(20 42 62 / 0.55), 0 0 0 5px var(--ws-white);
+  box-shadow:
+    0 0 0 1.5px rgb(20 42 62 / 0.55),
+    0 0 0 4px var(--ws-white);
 }
 .ws-tl-year {
   grid-area: year;
   color: var(--ws-blue);
-  font-size: 1.375rem;
+  font-size: var(--ws-fs-h3);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.2;
 }
 .ws-tl-text {
   grid-area: text;
-  font-size: 0.875rem;
+  font-size: var(--ws-fs-card);
   font-weight: 700;
   letter-spacing: 0.03em;
+  line-height: 1.3;
 }
 @media (min-width: 52rem) {
   .ws-timeline {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0;
-    padding: 0;
   }
   .ws-timeline::before {
     left: calc(100% / 12);
     right: calc(100% / 12);
-    top: calc(2rem + 1.1rem + 0.75rem);
+    top: calc(var(--ws-fs-h3) * 1.2 + var(--ws-sp-s) + var(--dot) / 2);
     bottom: auto;
     width: auto;
     height: 3px;
@@ -453,69 +803,62 @@
     grid-template-columns: 1fr;
     grid-template-areas: "year" "dot" "text";
     justify-items: center;
-    row-gap: 1.1rem;
+    row-gap: var(--ws-sp-s);
     padding-inline: 0.5rem;
     text-align: center;
-  }
-  .ws-tl-year {
-    font-size: clamp(1.25rem, 0.9rem + 0.8vw, 1.625rem);
-    line-height: 2rem;
   }
   .ws-tl-dot {
     margin: 0;
   }
   .ws-tl-text {
     max-width: 13ch;
-    font-size: 0.8125rem;
-    line-height: 1.35;
   }
 }
 
-/* ---- 10: videos */
-.ws-videos {
-  display: grid;
-  gap: clamp(1.25rem, 2.5vw, 2rem);
-}
-@media (min-width: 40rem) {
-  .ws-videos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ws-video--featured {
-    grid-column: 1 / -1;
-  }
-}
-@media (min-width: 62rem) {
-  .ws-videos {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .ws-video--featured {
-    grid-column: 1 / 3;
-    grid-row: 1 / 3;
-  }
-}
-.ws-video figure {
+/* ---- 10: videos: one large player, the other five beside or under it */
+.ws-videos-wrap {
+  flex: 1;
+  justify-content: center;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  min-height: 0;
 }
-.ws-video--featured figure {
-  justify-content: space-between;
+.ws-head--videos {
+  flex: none;
+}
+.ws-stage {
+  --cap-h: 2rem;
+  flex: none; /* grows only beside the list on wide screens */
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ws-sp);
+}
+.ws-stage-main {
+  flex: none;
+  display: flex;
+  justify-content: center;
+}
+.ws-stage-col {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
 }
 .ws-video-caption {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-top: 0.7rem;
+  height: var(--cap-h);
 }
 .ws-video-label {
+  overflow: hidden;
   color: var(--ws-ink);
-  font-size: 1.0625rem;
+  font-size: clamp(0.9375rem, 0.6rem + min(0.7vw, 1vh), 1.375rem);
   font-weight: 700;
-  line-height: 1.3;
-}
-.ws-video--featured .ws-video-label {
-  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .ws-video-dur {
   flex: none;
@@ -523,31 +866,145 @@
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
+.ws-thumbs {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ws-sp-s);
+}
+@media (min-width: 40rem) {
+  .ws-thumbs {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.ws-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ws-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ws-thumb-img {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.5rem;
+  background: #0b1530;
+}
+.ws-thumb-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 300ms var(--ws-ease);
+}
+.ws-thumb-img svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2rem;
+  height: 2rem;
+  margin: -1rem 0 0 -1rem;
+  padding: 0.5rem 0.4rem 0.5rem 0.6rem;
+  border-radius: 50%;
+  background: var(--ws-gold);
+  fill: var(--ws-navy);
+  transition: transform 180ms var(--ws-ease);
+}
+.ws-thumb:hover .ws-thumb-img img {
+  transform: scale(1.05);
+}
+.ws-thumb:hover .ws-thumb-img svg,
+.ws-thumb:focus-visible .ws-thumb-img svg {
+  transform: scale(1.12);
+}
+.ws-thumb:active .ws-thumb-img {
+  transform: scale(0.97);
+}
+.ws-thumb:focus-visible {
+  outline: none;
+}
+.ws-thumb:focus-visible .ws-thumb-img {
+  outline: 3px solid var(--ws-gold);
+  outline-offset: 2px;
+}
+.ws-thumb-cap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.ws-thumb-label {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: clamp(0.6875rem, 0.5rem + min(0.45vw, 0.7vh), 0.9375rem);
+  font-weight: 700;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.ws-thumb-dur {
+  color: var(--ws-muted);
+  font-size: clamp(0.625rem, 0.5rem + min(0.3vw, 0.5vh), 0.8125rem);
+  font-variant-numeric: tabular-nums;
+}
+/* wide screens: the five as a list beside the player, which takes the height that is left */
+@media (min-width: 62rem) and (min-aspect-ratio: 5/4) {
+  .ws-page--videos .ws-body {
+    justify-content: flex-start;
+  }
+  .ws-stage {
+    flex: 1;
+    flex-direction: row;
+  }
+  .ws-stage-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 9rem;
+    container-type: size;
+  }
+  .ws-stage-col {
+    width: min(100cqw, (100cqh - var(--cap-h)) * 16 / 9);
+  }
+  .ws-thumbs {
+    width: clamp(15rem, 22vw, 22rem);
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: var(--ws-sp-s);
+  }
+  .ws-thumb {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.85rem;
+  }
+  .ws-thumb-img {
+    flex: none;
+    width: 44%;
+  }
+  .ws-thumb-img svg {
+    width: 1.6rem;
+    height: 1.6rem;
+    margin: -0.8rem 0 0 -0.8rem;
+    padding: 0.4rem 0.3rem 0.4rem 0.45rem;
+  }
+}
 
 /* the player */
 .ws-player {
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
+  width: 100%;
   border-radius: 0.75rem;
   background: #0b1530;
   color: var(--ws-white);
   isolation: isolate;
-}
-.ws-video--featured .ws-player {
-  flex: 1;
-  min-height: 0;
-}
-@media (min-width: 62rem) {
-  .ws-video--featured .ws-player {
-    aspect-ratio: auto;
-    min-height: 100%;
-  }
-  .ws-video--featured figure {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
-  }
 }
 .ws-player[data-full] {
   border-radius: 0;
@@ -584,23 +1041,17 @@
   cursor: pointer;
 }
 .ws-player-big svg {
-  width: clamp(3.75rem, 9vw, 5.5rem);
-  height: clamp(3.75rem, 9vw, 5.5rem);
-  padding: 1.1rem 0.9rem 1.1rem 1.3rem;
+  --b: clamp(3.5rem, 7vw, 6rem);
+  width: var(--b);
+  height: var(--b);
+  padding: calc(var(--b) * 0.24) calc(var(--b) * 0.2) calc(var(--b) * 0.24) calc(var(--b) * 0.28);
   border-radius: 50%;
   background: var(--ws-gold);
   fill: currentColor;
   box-shadow: 0 0.5rem 1.75rem rgb(0 20 60 / 0.45);
-  transition: transform 180ms var(--ws-ease), background-color 180ms var(--ws-ease);
-}
-.ws-player--featured .ws-player-big svg {
-  width: clamp(4.5rem, 10vw, 6.5rem);
-  height: clamp(4.5rem, 10vw, 6.5rem);
-}
-.ws-player:not(.ws-player--featured) .ws-player-big svg {
-  width: clamp(3.5rem, 7vw, 4.5rem);
-  height: clamp(3.5rem, 7vw, 4.5rem);
-  padding: 0.95rem 0.75rem 0.95rem 1.1rem;
+  transition:
+    transform 180ms var(--ws-ease),
+    background-color 180ms var(--ws-ease);
 }
 .ws-player-big:hover svg,
 .ws-player-big:focus-visible svg {
@@ -648,8 +1099,8 @@
   bottom: 0;
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 2.25rem 0.6rem 0.5rem;
+  gap: 0.25rem;
+  padding: 2rem 0.5rem 0.4rem;
   background: linear-gradient(to top, rgb(0 20 60 / 0.85), rgb(0 20 60 / 0));
   transition: opacity 220ms var(--ws-ease);
 }
@@ -673,7 +1124,9 @@
   background: transparent;
   color: var(--ws-white);
   cursor: pointer;
-  transition: background-color 150ms var(--ws-ease), color 150ms var(--ws-ease);
+  transition:
+    background-color 150ms var(--ws-ease),
+    color 150ms var(--ws-ease);
 }
 .ws-player-btn svg {
   width: 1.4rem;
@@ -691,7 +1144,7 @@
 }
 .ws-player-time {
   flex: none;
-  padding-inline: 0.35rem;
+  padding-inline: 0.3rem;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -706,6 +1159,7 @@
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
+  touch-action: none;
 }
 .ws-player-seek::-webkit-slider-runnable-track {
   height: 0.3rem;
@@ -743,55 +1197,63 @@
   outline-offset: 2px;
 }
 @media (max-width: 26rem) {
-  .ws-player:not(.ws-player--featured) .ws-player-time {
-    display: none;
+  .ws-player-btn {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .ws-player-time {
+    font-size: 0.75rem;
   }
 }
 
 /* ---- 11: closing */
-.ws-end {
+.ws-page--end {
   background: var(--ws-navy);
   color: var(--ws-white);
-  padding-block: clamp(3.5rem, 8vw, 7rem);
 }
 .ws-end-inner {
   display: grid;
-  gap: clamp(2rem, 5vw, 4.5rem);
+  gap: var(--ws-sp);
   align-items: center;
+  justify-items: start;
 }
 .ws-end-logo {
-  padding: clamp(1rem, 2.5vw, 1.75rem);
+  padding: clamp(0.6rem, min(1.6vw, 2vh), 1.75rem);
   border-radius: 1rem;
   background: var(--ws-white);
-  max-width: 26rem;
+}
+.ws-end-logo img {
+  width: auto;
+  max-height: min(26vh, 18rem);
+  max-height: min(26svh, 18rem);
 }
 .ws-end-forming {
   color: var(--ws-gold);
-  font-size: clamp(2rem, 1.3rem + 3vw, 3.75rem);
+  font-size: clamp(1.625rem, 0.7rem + min(3vw, 4.4vh), 3.75rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.01em;
 }
 .ws-end-lines {
-  margin-top: 1.25rem;
-  font-size: clamp(1.125rem, 1rem + 0.7vw, 1.5rem);
+  margin-top: var(--ws-sp-s);
+  font-size: clamp(0.9375rem, 0.55rem + min(1vw, 1.4vh), 1.5rem);
   line-height: 1.4;
 }
 .ws-end-lines span {
   display: block;
 }
 .ws-end-since {
-  margin-top: 1.75rem;
+  margin-top: var(--ws-sp);
   font-weight: 700;
-  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.125rem);
+  font-size: clamp(0.8125rem, 0.55rem + min(0.6vw, 0.9vh), 1.125rem);
 }
 .ws-end-contact {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.6rem;
-  margin-top: 0.75rem;
-  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.125rem);
+  margin-top: 0.5rem;
+  font-size: clamp(0.8125rem, 0.55rem + min(0.6vw, 0.9vh), 1.125rem);
 }
 .ws-end-contact a {
   text-decoration: underline;
@@ -804,27 +1266,35 @@
   color: var(--ws-gold);
 }
 .ws-end-thanks {
-  margin-top: clamp(2rem, 4vw, 3rem);
+  margin-top: var(--ws-sp);
   color: var(--ws-gold);
-  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+  font-size: clamp(1.375rem, 0.7rem + min(1.6vw, 2.3vh), 2.25rem);
   font-weight: 700;
 }
-@media (min-width: 52rem) {
+@media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
   .ws-end-inner {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+  }
+  .ws-end-logo {
+    justify-self: center;
+  }
+  .ws-end-logo img {
+    max-height: min(52vh, 26rem);
+    max-height: min(52svh, 26rem);
   }
 }
 
-/* ---- the fade-up on scroll: only when JS runs and motion is allowed */
+/* ---- a page's content rises in as the page arrives (not with reduced motion) */
 @media (prefers-reduced-motion: no-preference) {
-  html.ws-js [data-reveal] {
+  html.ws-deck .ws-page [data-reveal] {
     transition:
-      opacity 600ms var(--ws-ease),
-      translate 600ms var(--ws-ease);
+      opacity 600ms var(--ws-ease) 220ms,
+      translate 600ms var(--ws-ease) 220ms;
   }
-  html.ws-js [data-reveal]:not([data-in]) {
+  html.ws-deck .ws-page:not([data-seen]) [data-reveal] {
     opacity: 0;
-    translate: 0 1.25rem;
+    translate: 0 1rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

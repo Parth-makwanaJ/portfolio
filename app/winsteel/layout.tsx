@@ -40,17 +40,10 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-// Before paint: content that fades up on scroll is only hidden when JS runs (and motion is
-// allowed), so without JS the page simply shows.
-const js = "document.documentElement.classList.add('ws-js')";
-
 export default function WinsteelLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // suppressHydrationWarning: the script below adds ws-js to <html> before React hydrates
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: js }} />
-      </head>
+    // components/winsteel/Deck.tsx adds ws-deck to <html> once it runs (the page mode)
+    <html lang="en">
       <body className="ws">{children}</body>
     </html>
   );
