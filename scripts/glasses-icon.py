@@ -127,7 +127,9 @@ def icon(size, pad=0.07):
     alpha[y0 : y0 + small.shape[0], x0 : x0 + small.shape[1]] = small
     out = Image.new("RGB", (size, size), BLUE)
     out.paste(Image.new("RGB", (size, size), (255, 255, 255)), (0, 0), Image.fromarray(alpha))
-    return out
+    # 32-bit RGBA (opaque): Turbopack's ICO decoder rejects PNG entries that are not RGBA, and
+    # scripts/check-icons.mjs holds every icon to it
+    return out.convert("RGBA")
 
 
 def png_bytes(im):
