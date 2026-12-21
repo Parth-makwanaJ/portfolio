@@ -125,6 +125,8 @@ export const site = {
   url: "https://parthdev.co.in",
   name: "Parth Makwana",
   locale: "en_IN",
+  // Google AdSense publisher ID: rendered as <meta name="google-adsense-account"> on every page
+  adsenseAccount: "ca-pub-5245038144062169",
 };
 
 export const profile = {
