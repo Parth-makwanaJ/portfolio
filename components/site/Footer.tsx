@@ -77,6 +77,7 @@ export function Footer() {
               <li><Link href="/work" className="inline-flex min-h-11 items-center hover:text-white">Work</Link></li>
               <li><Link href="/about" className="inline-flex min-h-11 items-center hover:text-white">About</Link></li>
               <li><Link href="/contact" className="inline-flex min-h-11 items-center hover:text-white">Contact</Link></li>
+              <li><Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-white">Privacy</Link></li>
             </ul>
           </nav>
           <p className="font-mono text-[0.78rem]">♥ Designed &amp; coded in {profile.location.city}</p>
