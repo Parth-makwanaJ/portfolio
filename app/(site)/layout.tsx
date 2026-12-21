@@ -47,6 +47,7 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }],
   },
   manifest: "/manifest.webmanifest",
+  other: { "google-adsense-account": site.adsenseAccount },
 };
 
 export const viewport: Viewport = {
